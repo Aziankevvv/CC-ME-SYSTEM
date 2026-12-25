@@ -1,0 +1,634 @@
+computercraft:advanced_modem@0|1|Ender Modem|#ingotGold;#ingotGold;#ingotGold;#ingotGold;minecraft:ender_eye@0;#ingotGold;#ingotGold;#ingotGold;#ingotGold
+computercraft:cable@0|6|Cable|-;#stone;-;#stone;#dustRedstone;#stone;-;#stone;-
+computercraft:cable@1|1|Wired Modem Full From|computercraft:wired_modem_full@0;-;-;-;-;-;-;-;-
+computercraft:cable@1|1|Wired Modem|#stone;#stone;#stone;#stone;#dustRedstone;#stone;#stone;#stone;#stone
+computercraft:command_computer@0|1|Command Computer|#stone;#stone;#stone;#stone;minecraft:command_block@0;#stone;#stone;#paneGlass;#stone
+computercraft:computer@0|1|Normal Computer|#stone;#stone;#stone;#stone;#dustRedstone;#stone;#stone;#paneGlass;#stone
+computercraft:computer@16384|1|Advanced Computer|#ingotGold;#ingotGold;#ingotGold;#ingotGold;#dustRedstone;#ingotGold;#ingotGold;#paneGlass;#ingotGold
+computercraft:peripheral@0|1|Disk Drive|#stone;#stone;#stone;#stone;#dustRedstone;#stone;#stone;#dustRedstone;#stone
+computercraft:peripheral@1|1|Wireless Modem|#stone;#stone;#stone;#stone;#enderpearl;#stone;#stone;#stone;#stone
+computercraft:peripheral@2|1|Normal Monitor|#stone;#stone;#stone;#stone;#paneGlass;#stone;#stone;#stone;#stone
+computercraft:peripheral@3|1|Printer|#stone;#stone;#stone;#stone;#paneGlass;#stone;#stone;#dye;#stone
+computercraft:peripheral@4|4|Advanced Monitor|#ingotGold;#ingotGold;#ingotGold;#ingotGold;#paneGlass;#ingotGold;#ingotGold;#ingotGold;#ingotGold
+computercraft:peripheral@5|1|Speaker|#stone;#stone;#stone;#stone;minecraft:noteblock@0;#stone;#stone;#dustRedstone;#stone
+computercraft:pocket_computer@0|1|Normal Pocket Computer|#stone;#stone;#stone;#stone;minecraft:golden_apple@0;#stone;#stone;#paneGlass;#stone
+computercraft:pocket_computer@1|1|Advanced Pocket Computer|#ingotGold;#ingotGold;#ingotGold;#ingotGold;minecraft:golden_apple@0;#ingotGold;#ingotGold;#paneGlass;#ingotGold
+computercraft:wired_modem_full@0|1|Wired Modem Full To|computercraft:cable@1;-;-;-;-;-;-;-;-
+ironchest:copper_iron_chest_upgrade@0|1|Copper Iron Chest Upgrade|#ingotIron,#ingotRefinedIron;#blockGlass;#ingotIron,#ingotRefinedIron;#blockGlass;#ingotCopper;#blockGlass;#ingotIron,#ingotRefinedIron;#blockGlass;#ingotIron,#ingotRefinedIron
+ironchest:copper_silver_chest_upgrade@0|1|Copper Silver Chest Upgrade|#ingotSilver;#ingotSilver;#ingotSilver;#ingotSilver;#ingotCopper;#ingotSilver;#ingotSilver;#ingotSilver;#ingotSilver
+ironchest:diamond_crystal_chest_upgrade@0|1|Diamond Crystal Chest Upgrade|#blockGlass;#blockGlass;#blockGlass;#blockGlass;minecraft:obsidian@0;#blockGlass;#blockGlass;#blockGlass;#blockGlass
+ironchest:diamond_obsidian_chest_upgrade@0|1|Diamond Obsidian Chest Upgrade|minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;#blockGlass;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0
+ironchest:gold_diamond_chest_upgrade@0|1|Gold Diamond Chest Upgrade|#blockGlass;#blockGlass;#blockGlass;#gemDiamond;#ingotGold;#gemDiamond;#blockGlass;#blockGlass;#blockGlass
+ironchest:iron_chest@0|1|Copper Iron Chest|#ingotIron,#ingotRefinedIron;#blockGlass;#ingotIron,#ingotRefinedIron;#blockGlass;ironchest:iron_chest@3;#blockGlass;#ingotIron,#ingotRefinedIron;#blockGlass;#ingotIron,#ingotRefinedIron
+ironchest:iron_chest@0|1|Vanilla Iron Chest|#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#chestWood;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron
+ironchest:iron_chest@1|1|Iron Gold Chest|#ingotGold;#ingotGold;#ingotGold;#ingotGold;ironchest:iron_chest@0;#ingotGold;#ingotGold;#ingotGold;#ingotGold
+ironchest:iron_chest@1|1|Silver Gold Chest|#ingotGold;#blockGlass;#ingotGold;#blockGlass;ironchest:iron_chest@4;#blockGlass;#ingotGold;#blockGlass;#ingotGold
+ironchest:iron_chest@2|1|Gold Diamond Chest|#blockGlass;#blockGlass;#blockGlass;#gemDiamond;ironchest:iron_chest@1;#gemDiamond;#blockGlass;#blockGlass;#blockGlass
+ironchest:iron_chest@2|1|Silver Diamond Chest|#blockGlass;#blockGlass;#blockGlass;#blockGlass;ironchest:iron_chest@4;#blockGlass;#gemDiamond;#gemDiamond;#gemDiamond
+ironchest:iron_chest@3|1|Vanilla Copper Chest|#ingotCopper;#ingotCopper;#ingotCopper;#ingotCopper;#chestWood;#ingotCopper;#ingotCopper;#ingotCopper;#ingotCopper
+ironchest:iron_chest@4|1|Copper Silver Chest|#ingotSilver;#ingotSilver;#ingotSilver;#ingotSilver;ironchest:iron_chest@3;#ingotSilver;#ingotSilver;#ingotSilver;#ingotSilver
+ironchest:iron_chest@4|1|Iron Silver Chest|#ingotSilver;#blockGlass;#ingotSilver;#blockGlass;ironchest:iron_chest@0;#blockGlass;#ingotSilver;#blockGlass;#ingotSilver
+ironchest:iron_chest@5|1|Diamond Crystal Chest|#blockGlass;#blockGlass;#blockGlass;#blockGlass;ironchest:iron_chest@2;#blockGlass;#blockGlass;#blockGlass;#blockGlass
+ironchest:iron_chest@6|1|Diamond Obsidian Chest|minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;ironchest:iron_chest@2;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0
+ironchest:iron_chest@7|1|Vanilla Dirt Chest|minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;#chestWood;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2;minecraft:dirt@0,minecraft:dirt@1,minecraft:dirt@2
+ironchest:iron_gold_chest_upgrade@0|1|Iron Gold Chest Upgrade|#ingotGold;#ingotGold;#ingotGold;#ingotGold;#ingotIron,#ingotRefinedIron;#ingotGold;#ingotGold;#ingotGold;#ingotGold
+ironchest:silver_gold_chest_upgrade@0|1|Silver Gold Chest Upgrade|#ingotGold;#blockGlass;#ingotGold;#blockGlass;#ingotSilver;#blockGlass;#ingotGold;#blockGlass;#ingotGold
+ironchest:wood_copper_chest_upgrade@0|1|Wood Copper Chest Upgrade|#ingotCopper;#ingotCopper;#ingotCopper;#ingotCopper;#plankWood;#ingotCopper;#ingotCopper;#ingotCopper;#ingotCopper
+ironchest:wood_iron_chest_upgrade@0|1|Wood Iron Chest Upgrade|#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#plankWood;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron;#ingotIron,#ingotRefinedIron
+logisticspipes:chip_advanced_raw@0|2|Chip Advanced Raw|logisticspipes:chip_basic_raw@0;#gemDiamond;-;#gemDiamond;logisticspipes:chip_basic_raw@0;-;-;-;-
+logisticspipes:chip_fpga_raw@0|16|Chip Fpga Raw|#sand;#gemDiamond;#sand;#ingotGold;#dustRedstone;#ingotGold;#sand;#gemLapis;#sand
+logisticspipes:crafting_table@0|1|Crafting Table|-;minecraft:crafting_table@0;-;#plankWood;logisticspipes:frame@0;#plankWood;-;minecraft:piston@0;-
+logisticspipes:disk@0|1|Disk|#ingotIron;#dustRedstone;#ingotIron;#dustRedstone;#nuggetGold;#dustRedstone;#ingotIron;#dustRedstone;#ingotIron
+logisticspipes:frame@0|1|Block Frame|#ingotIron;#dustRedstone;#ingotIron;-;-;-;#plankWood;-;#plankWood
+logisticspipes:guide_book@0|1|Guide Book|minecraft:book@0;logisticspipes:pipe_transport_basic@0;-;-;-;-;-;-;-
+logisticspipes:module_blank@0|1|Module Blank|#dustRedstone;-;-;#paper;-;-;#nuggetGold;-;-
+logisticspipes:pipe_basic@0|1|Pipe Basic|logisticspipes:chip_fpga@0;-;-;logisticspipes:pipe_transport_basic@0;-;-;-;-;-
+logisticspipes:pipe_hs_curve@0|1|Pipe Hs Curve|logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;-;-;logisticspipes:pipe_hs_line@0;-;-
+logisticspipes:pipe_hs_gain@0|1|Pipe Hs Gain|logisticspipes:pipe_hs_line@0;-;-;logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;-;-;logisticspipes:pipe_hs_line@0;-
+logisticspipes:pipe_hs_line@0|3|Pipe Hs Line|logisticspipes:pipe_transport_basic@0;logisticspipes:pipe_transport_basic@0;logisticspipes:pipe_transport_basic@0;-;-;-;-;-;-
+logisticspipes:pipe_hs_s_curve@0|1|Pipe Hs S Curve|logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;-;-;logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;-;-;-
+logisticspipes:pipe_hs_speedup@0|1|Pipe Hs Speedup|logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;logisticspipes:pipe_hs_line@0;-;-;-;-;-;-
+logisticspipes:pipe_request_table@0|1|Pipe Request Table|-;logisticspipes:chip_advanced@0;-;logisticspipes:pipe_request_mk2@0;logisticspipes:frame@0;logisticspipes:pipe_crafting@0;-;#chestWood;-
+logisticspipes:pipe_transport_basic@0|8|Pipe Transport Basic|#ingotIron;#dustRedstone;#ingotIron;#blockGlass;-;#blockGlass;#ingotIron;#dustRedstone;#ingotIron
+minecraft:acacia_boat@0|1|Acacia Boat|minecraft:planks@4;-;minecraft:planks@4;minecraft:planks@4;minecraft:planks@4;minecraft:planks@4;-;-;-
+minecraft:acacia_door@0|3|Acacia Door|minecraft:planks@4;minecraft:planks@4;-;minecraft:planks@4;minecraft:planks@4;-;minecraft:planks@4;minecraft:planks@4;-
+minecraft:acacia_fence@0|3|Acacia Fence|minecraft:planks@4;minecraft:stick@0;minecraft:planks@4;minecraft:planks@4;minecraft:stick@0;minecraft:planks@4;-;-;-
+minecraft:acacia_fence_gate@0|1|Acacia Fence Gate|minecraft:stick@0;minecraft:planks@4;minecraft:stick@0;minecraft:stick@0;minecraft:planks@4;minecraft:stick@0;-;-;-
+minecraft:acacia_stairs@0|4|Acacia Stairs|minecraft:planks@4;-;-;minecraft:planks@4;minecraft:planks@4;-;minecraft:planks@4;minecraft:planks@4;minecraft:planks@4
+minecraft:activator_rail@0|6|Activator Rail|minecraft:iron_ingot@0;minecraft:stick@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:redstone_torch@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:stick@0;minecraft:iron_ingot@0
+minecraft:anvil@0|1|Anvil|minecraft:iron_block@0;minecraft:iron_block@0;minecraft:iron_block@0;-;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0
+minecraft:armor_stand@0|1|Armor Stand|minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;-;minecraft:stick@0;-;minecraft:stick@0;minecraft:stone_slab@0;minecraft:stick@0
+minecraft:arrow@0|4|Arrow|minecraft:flint@0;-;-;minecraft:stick@0;-;-;minecraft:feather@0;-;-
+minecraft:banner@0|1|Black Banner|minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;-;minecraft:stick@0;-
+minecraft:banner@10|1|Lime Banner|minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;-;minecraft:stick@0;-
+minecraft:banner@11|1|Yellow Banner|minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;-;minecraft:stick@0;-
+minecraft:banner@12|1|Light Blue Banner|minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;-;minecraft:stick@0;-
+minecraft:banner@13|1|Magenta Banner|minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;-;minecraft:stick@0;-
+minecraft:banner@14|1|Orange Banner|minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;-;minecraft:stick@0;-
+minecraft:banner@15|1|White Banner|minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;-;minecraft:stick@0;-
+minecraft:banner@1|1|Red Banner|minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;-;minecraft:stick@0;-
+minecraft:banner@2|1|Green Banner|minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;-;minecraft:stick@0;-
+minecraft:banner@3|1|Brown Banner|minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;-;minecraft:stick@0;-
+minecraft:banner@4|1|Blue Banner|minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;-;minecraft:stick@0;-
+minecraft:banner@5|1|Purple Banner|minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;-;minecraft:stick@0;-
+minecraft:banner@6|1|Cyan Banner|minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;-;minecraft:stick@0;-
+minecraft:banner@7|1|Light Gray Banner|minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;-;minecraft:stick@0;-
+minecraft:banner@8|1|Gray Banner|minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;-;minecraft:stick@0;-
+minecraft:banner@9|1|Pink Banner|minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;-;minecraft:stick@0;-
+minecraft:beacon@0|1|Beacon|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:nether_star@0;minecraft:glass@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0
+minecraft:bed@0|1|White Bed|minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@10|1|Purple Bed From White Bed|minecraft:bed@0;minecraft:dye@5;-;-;-;-;-;-;-
+minecraft:bed@10|1|Purple Bed|minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@11|1|Blue Bed From White Bed|minecraft:bed@0;minecraft:dye@4;-;-;-;-;-;-;-
+minecraft:bed@11|1|Blue Bed|minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@12|1|Brown Bed From White Bed|minecraft:bed@0;minecraft:dye@3;-;-;-;-;-;-;-
+minecraft:bed@12|1|Brown Bed|minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@13|1|Green Bed From White Bed|minecraft:bed@0;minecraft:dye@2;-;-;-;-;-;-;-
+minecraft:bed@13|1|Green Bed|minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@14|1|Red Bed From White Bed|minecraft:bed@0;minecraft:dye@1;-;-;-;-;-;-;-
+minecraft:bed@14|1|Red Bed|minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@15|1|Black Bed From White Bed|minecraft:bed@0;minecraft:dye@0;-;-;-;-;-;-;-
+minecraft:bed@15|1|Black Bed|minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@1|1|Orange Bed From White Bed|minecraft:bed@0;minecraft:dye@14;-;-;-;-;-;-;-
+minecraft:bed@1|1|Orange Bed|minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@2|1|Magenta Bed From White Bed|minecraft:bed@0;minecraft:dye@13;-;-;-;-;-;-;-
+minecraft:bed@2|1|Magenta Bed|minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@3|1|Light Blue Bed From White Bed|minecraft:bed@0;minecraft:dye@12;-;-;-;-;-;-;-
+minecraft:bed@3|1|Light Blue Bed|minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@4|1|Yellow Bed From White Bed|minecraft:bed@0;minecraft:dye@11;-;-;-;-;-;-;-
+minecraft:bed@4|1|Yellow Bed|minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@5|1|Lime Bed From White Bed|minecraft:bed@0;minecraft:dye@10;-;-;-;-;-;-;-
+minecraft:bed@5|1|Lime Bed|minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@6|1|Pink Bed From White Bed|minecraft:bed@0;minecraft:dye@9;-;-;-;-;-;-;-
+minecraft:bed@6|1|Pink Bed|minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@7|1|Gray Bed From White Bed|minecraft:bed@0;minecraft:dye@8;-;-;-;-;-;-;-
+minecraft:bed@7|1|Gray Bed|minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@8|1|Light Gray Bed From White Bed|minecraft:bed@0;minecraft:dye@7;-;-;-;-;-;-;-
+minecraft:bed@8|1|Light Gray Bed|minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:bed@9|1|Cyan Bed From White Bed|minecraft:bed@0;minecraft:dye@6;-;-;-;-;-;-;-
+minecraft:bed@9|1|Cyan Bed|minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:beetroot_soup@0|1|Beetroot Soup|minecraft:beetroot@0;minecraft:beetroot@0;minecraft:beetroot@0;minecraft:beetroot@0;minecraft:beetroot@0;minecraft:beetroot@0;-;minecraft:bowl@0;-
+minecraft:birch_boat@0|1|Birch Boat|minecraft:planks@2;-;minecraft:planks@2;minecraft:planks@2;minecraft:planks@2;minecraft:planks@2;-;-;-
+minecraft:birch_door@0|3|Birch Door|minecraft:planks@2;minecraft:planks@2;-;minecraft:planks@2;minecraft:planks@2;-;minecraft:planks@2;minecraft:planks@2;-
+minecraft:birch_fence@0|3|Birch Fence|minecraft:planks@2;minecraft:stick@0;minecraft:planks@2;minecraft:planks@2;minecraft:stick@0;minecraft:planks@2;-;-;-
+minecraft:birch_fence_gate@0|1|Birch Fence Gate|minecraft:stick@0;minecraft:planks@2;minecraft:stick@0;minecraft:stick@0;minecraft:planks@2;minecraft:stick@0;-;-;-
+minecraft:birch_stairs@0|4|Birch Stairs|minecraft:planks@2;-;-;minecraft:planks@2;minecraft:planks@2;-;minecraft:planks@2;minecraft:planks@2;minecraft:planks@2
+minecraft:blaze_powder@0|2|Blaze Powder|minecraft:blaze_rod@0;-;-;-;-;-;-;-;-
+minecraft:boat@0|1|Boat|minecraft:planks@0;-;minecraft:planks@0;minecraft:planks@0;minecraft:planks@0;minecraft:planks@0;-;-;-
+minecraft:bone_block@0|1|Bone Block|minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15;minecraft:dye@15
+minecraft:book@0|1|Book|minecraft:paper@0;minecraft:paper@0;minecraft:paper@0;minecraft:leather@0;-;-;-;-;-
+minecraft:bookshelf@0|1|Bookshelf|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:book@0;minecraft:book@0;minecraft:book@0;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5
+minecraft:bow@0|1|Bow|-;minecraft:stick@0;minecraft:string@0;minecraft:stick@0;-;minecraft:string@0;-;minecraft:stick@0;minecraft:string@0
+minecraft:bowl@0|4|Bowl|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-;-
+minecraft:bread@0|1|Bread|minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;-;-;-;-;-;-
+minecraft:brewing_stand@0|1|Brewing Stand|-;minecraft:blaze_rod@0;-;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;-;-
+minecraft:brick_block@0|1|Brick Block|minecraft:brick@0;minecraft:brick@0;-;minecraft:brick@0;minecraft:brick@0;-;-;-;-
+minecraft:brick_stairs@0|4|Brick Stairs|minecraft:brick_block@0;-;-;minecraft:brick_block@0;minecraft:brick_block@0;-;minecraft:brick_block@0;minecraft:brick_block@0;minecraft:brick_block@0
+minecraft:bucket@0|1|Bucket|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-;-;-;-
+minecraft:cake@0|1|Cake|minecraft:milk_bucket@0;minecraft:milk_bucket@0;minecraft:milk_bucket@0;minecraft:sugar@0;minecraft:egg@0;minecraft:sugar@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0
+minecraft:carpet@0|3|White Carpet|minecraft:wool@0;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:carpet@10|3|Purple Carpet|minecraft:wool@10;minecraft:wool@10;-;-;-;-;-;-;-
+minecraft:carpet@11|3|Blue Carpet|minecraft:wool@11;minecraft:wool@11;-;-;-;-;-;-;-
+minecraft:carpet@12|3|Brown Carpet|minecraft:wool@12;minecraft:wool@12;-;-;-;-;-;-;-
+minecraft:carpet@13|3|Green Carpet|minecraft:wool@13;minecraft:wool@13;-;-;-;-;-;-;-
+minecraft:carpet@14|3|Red Carpet|minecraft:wool@14;minecraft:wool@14;-;-;-;-;-;-;-
+minecraft:carpet@15|3|Black Carpet|minecraft:wool@15;minecraft:wool@15;-;-;-;-;-;-;-
+minecraft:carpet@1|3|Orange Carpet|minecraft:wool@1;minecraft:wool@1;-;-;-;-;-;-;-
+minecraft:carpet@2|3|Magenta Carpet|minecraft:wool@2;minecraft:wool@2;-;-;-;-;-;-;-
+minecraft:carpet@3|3|Light Blue Carpet|minecraft:wool@3;minecraft:wool@3;-;-;-;-;-;-;-
+minecraft:carpet@4|3|Yellow Carpet|minecraft:wool@4;minecraft:wool@4;-;-;-;-;-;-;-
+minecraft:carpet@5|3|Lime Carpet|minecraft:wool@5;minecraft:wool@5;-;-;-;-;-;-;-
+minecraft:carpet@6|3|Pink Carpet|minecraft:wool@6;minecraft:wool@6;-;-;-;-;-;-;-
+minecraft:carpet@7|3|Gray Carpet|minecraft:wool@7;minecraft:wool@7;-;-;-;-;-;-;-
+minecraft:carpet@8|3|Light Gray Carpet|minecraft:wool@8;minecraft:wool@8;-;-;-;-;-;-;-
+minecraft:carpet@9|3|Cyan Carpet|minecraft:wool@9;minecraft:wool@9;-;-;-;-;-;-;-
+minecraft:carrot_on_a_stick@0|1|Carrot On A Stick|minecraft:fishing_rod@0;-;-;-;minecraft:carrot@0;-;-;-;-
+minecraft:cauldron@0|1|Cauldron|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0
+minecraft:chest@0|1|Chest|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5
+minecraft:chest_minecart@0|1|Chest Minecart|minecraft:chest@0;-;-;minecraft:minecart@0;-;-;-;-;-
+minecraft:clay@0|1|Clay|minecraft:clay_ball@0;minecraft:clay_ball@0;-;minecraft:clay_ball@0;minecraft:clay_ball@0;-;-;-;-
+minecraft:clock@0|1|Clock|-;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:redstone@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;-
+minecraft:coal@0|4|Alchemical Coal To Coal|projecte:item.pe_philosophers_stone@0;projecte:item.pe_fuel@0;-;-;-;-;-;-;-
+minecraft:coal@0|9|Coal|minecraft:coal_block@0;-;-;-;-;-;-;-;-
+minecraft:coal_block@0|1|Coal Block|minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0
+minecraft:cobblestone_wall@0|6|Cobblestone Wall|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;-;-
+minecraft:cobblestone_wall@1|6|Mossy Cobblestone Wall|minecraft:mossy_cobblestone@0;minecraft:mossy_cobblestone@0;minecraft:mossy_cobblestone@0;minecraft:mossy_cobblestone@0;minecraft:mossy_cobblestone@0;minecraft:mossy_cobblestone@0;-;-;-
+minecraft:comparator@0|1|Comparator|-;minecraft:redstone_torch@0;-;minecraft:redstone_torch@0;minecraft:quartz@0;minecraft:redstone_torch@0;minecraft:stone@0;minecraft:stone@0;minecraft:stone@0
+minecraft:compass@0|1|Compass|-;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:redstone@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-
+minecraft:concrete_powder@0|8|White Concrete Powder|minecraft:dye@15;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@10|8|Purple Concrete Powder|minecraft:dye@5;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@11|8|Blue Concrete Powder|minecraft:dye@4;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@12|8|Brown Concrete Powder|minecraft:dye@3;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@13|8|Green Concrete Powder|minecraft:dye@2;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@14|8|Red Concrete Powder|minecraft:dye@1;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@15|8|Black Concrete Powder|minecraft:dye@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@1|8|Orange Concrete Powder|minecraft:dye@14;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@2|8|Magenta Concrete Powder|minecraft:dye@13;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@3|8|Light Blue Concrete Powder|minecraft:dye@12;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@4|8|Yellow Concrete Powder|minecraft:dye@11;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@5|8|Lime Concrete Powder|minecraft:dye@10;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@6|8|Pink Concrete Powder|minecraft:dye@9;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@7|8|Gray Concrete Powder|minecraft:dye@8;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@8|8|Light Gray Concrete Powder|minecraft:dye@7;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:concrete_powder@9|8|Cyan Concrete Powder|minecraft:dye@6;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:sand@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0;minecraft:gravel@0
+minecraft:cookie@0|8|Cookie|minecraft:wheat@0;minecraft:dye@3;minecraft:wheat@0;-;-;-;-;-;-
+minecraft:crafting_table@0|1|Crafting Table|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-;-
+minecraft:dark_oak_boat@0|1|Dark Oak Boat|minecraft:planks@5;-;minecraft:planks@5;minecraft:planks@5;minecraft:planks@5;minecraft:planks@5;-;-;-
+minecraft:dark_oak_door@0|3|Dark Oak Door|minecraft:planks@5;minecraft:planks@5;-;minecraft:planks@5;minecraft:planks@5;-;minecraft:planks@5;minecraft:planks@5;-
+minecraft:dark_oak_fence@0|3|Dark Oak Fence|minecraft:planks@5;minecraft:stick@0;minecraft:planks@5;minecraft:planks@5;minecraft:stick@0;minecraft:planks@5;-;-;-
+minecraft:dark_oak_fence_gate@0|1|Dark Oak Fence Gate|minecraft:stick@0;minecraft:planks@5;minecraft:stick@0;minecraft:stick@0;minecraft:planks@5;minecraft:stick@0;-;-;-
+minecraft:dark_oak_stairs@0|4|Dark Oak Stairs|minecraft:planks@5;-;-;minecraft:planks@5;minecraft:planks@5;-;minecraft:planks@5;minecraft:planks@5;minecraft:planks@5
+minecraft:daylight_detector@0|1|Daylight Detector|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:quartz@0;minecraft:quartz@0;minecraft:quartz@0;minecraft:wooden_slab@0,minecraft:wooden_slab@1,minecraft:wooden_slab@2,minecraft:wooden_slab@3,minecraft:wooden_slab@4,minecraft:wooden_slab@5;minecraft:wooden_slab@0,minecraft:wooden_slab@1,minecraft:wooden_slab@2,minecraft:wooden_slab@3,minecraft:wooden_slab@4,minecraft:wooden_slab@5;minecraft:wooden_slab@0,minecraft:wooden_slab@1,minecraft:wooden_slab@2,minecraft:wooden_slab@3,minecraft:wooden_slab@4,minecraft:wooden_slab@5
+minecraft:detector_rail@0|6|Detector Rail|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:stone_pressure_plate@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:redstone@0;minecraft:iron_ingot@0
+minecraft:diamond@0|1|Gold To Diamond|projecte:item.pe_philosophers_stone@0;#ingotGold;#ingotGold;#ingotGold;#ingotGold;-;-;-;-
+minecraft:diamond@0|2|Emerald To Diamond|projecte:item.pe_philosophers_stone@0;#gemEmerald;-;-;-;-;-;-;-
+minecraft:diamond@0|9|Diamond|minecraft:diamond_block@0;-;-;-;-;-;-;-;-
+minecraft:diamond_axe@0|1|Diamond Axe|minecraft:diamond@0;minecraft:diamond@0;-;minecraft:diamond@0;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:diamond_block@0|1|Diamond Block|minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0
+minecraft:diamond_boots@0|1|Diamond Boots|minecraft:diamond@0;-;minecraft:diamond@0;minecraft:diamond@0;-;minecraft:diamond@0;-;-;-
+minecraft:diamond_chestplate@0|1|Diamond Chestplate|minecraft:diamond@0;-;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0
+minecraft:diamond_helmet@0|1|Diamond Helmet|minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;-;minecraft:diamond@0;-;-;-
+minecraft:diamond_hoe@0|1|Diamond Hoe|minecraft:diamond@0;minecraft:diamond@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:diamond_leggings@0|1|Diamond Leggings|minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;-;minecraft:diamond@0;minecraft:diamond@0;-;minecraft:diamond@0
+minecraft:diamond_pickaxe@0|1|Diamond Pickaxe|minecraft:diamond@0;minecraft:diamond@0;minecraft:diamond@0;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:diamond_shovel@0|1|Diamond Shovel|minecraft:diamond@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-;-
+minecraft:diamond_sword@0|1|Diamond Sword|minecraft:diamond@0;-;-;minecraft:diamond@0;-;-;minecraft:stick@0;-;-
+minecraft:dirt@1|4|Coarse Dirt|minecraft:dirt@0;minecraft:gravel@0;-;minecraft:gravel@0;minecraft:dirt@0;-;-;-;-
+minecraft:dispenser@0|1|Dispenser|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:bow@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:redstone@0;minecraft:cobblestone@0
+minecraft:dropper@0|1|Dropper|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:redstone@0;minecraft:cobblestone@0
+minecraft:dye@10|2|Lime Dye|minecraft:dye@2;minecraft:dye@15;-;-;-;-;-;-;-
+minecraft:dye@11|1|Yellow Dye From Dandelion|minecraft:yellow_flower@0;-;-;-;-;-;-;-;-
+minecraft:dye@11|2|Yellow Dye From Sunflower|minecraft:double_plant@0;-;-;-;-;-;-;-;-
+minecraft:dye@12|1|Light Blue Dye From Blue Orchid|minecraft:red_flower@1;-;-;-;-;-;-;-;-
+minecraft:dye@12|2|Light Blue Dye From Lapis Bonemeal|minecraft:dye@4;minecraft:dye@15;-;-;-;-;-;-;-
+minecraft:dye@13|1|Magenta Dye From Allium|minecraft:red_flower@2;-;-;-;-;-;-;-;-
+minecraft:dye@13|2|Magenta Dye From Lilac|minecraft:double_plant@1;-;-;-;-;-;-;-;-
+minecraft:dye@13|2|Magenta Dye From Purple And Pink|minecraft:dye@5;minecraft:dye@9;-;-;-;-;-;-;-
+minecraft:dye@13|3|Magenta Dye From Lapis Red Pink|minecraft:dye@4;minecraft:dye@1;minecraft:dye@9;-;-;-;-;-;-
+minecraft:dye@13|4|Magenta Dye From Lapis Ink Bonemeal|minecraft:dye@4;minecraft:dye@1;minecraft:dye@1;minecraft:dye@15;-;-;-;-;-
+minecraft:dye@14|1|Orange Dye From Orange Tulip|minecraft:red_flower@5;-;-;-;-;-;-;-;-
+minecraft:dye@14|2|Orange Dye From Red Yellow|minecraft:dye@1;minecraft:dye@11;-;-;-;-;-;-;-
+minecraft:dye@15|3|Bone Meal From Bone|minecraft:bone@0;-;-;-;-;-;-;-;-
+minecraft:dye@15|9|Bone Meal From Block|minecraft:bone_block@0;-;-;-;-;-;-;-;-
+minecraft:dye@1|1|Red Dye From Beetroot|minecraft:beetroot@0;-;-;-;-;-;-;-;-
+minecraft:dye@1|1|Red Dye From Poppy|minecraft:red_flower@0;-;-;-;-;-;-;-;-
+minecraft:dye@1|1|Red Dye From Tulip|minecraft:red_flower@4;-;-;-;-;-;-;-;-
+minecraft:dye@1|2|Red Dye From Rose Bush|minecraft:double_plant@4;-;-;-;-;-;-;-;-
+minecraft:dye@4|9|Lapis Lazuli|minecraft:lapis_block@0;-;-;-;-;-;-;-;-
+minecraft:dye@5|2|Purple Dye|minecraft:dye@4;minecraft:dye@1;-;-;-;-;-;-;-
+minecraft:dye@6|2|Cyan Dye|minecraft:dye@4;minecraft:dye@2;-;-;-;-;-;-;-
+minecraft:dye@7|1|Light Gray Dye From Azure Bluet|minecraft:red_flower@3;-;-;-;-;-;-;-;-
+minecraft:dye@7|1|Light Gray Dye From Oxeye Daisy|minecraft:red_flower@8;-;-;-;-;-;-;-;-
+minecraft:dye@7|1|Light Gray Dye From White Tulip|minecraft:red_flower@6;-;-;-;-;-;-;-;-
+minecraft:dye@7|2|Light Gray Dye From Gray Bonemeal|minecraft:dye@8;minecraft:dye@15;-;-;-;-;-;-;-
+minecraft:dye@7|3|Light Gray Dye From Ink Bonemeal|minecraft:dye@0;minecraft:dye@15;minecraft:dye@15;-;-;-;-;-;-
+minecraft:dye@8|2|Gray Dye|minecraft:dye@0;minecraft:dye@15;-;-;-;-;-;-;-
+minecraft:dye@9|1|Pink Dye From Pink Tulip|minecraft:red_flower@7;-;-;-;-;-;-;-;-
+minecraft:dye@9|2|Pink Dye From Peony|minecraft:double_plant@5;-;-;-;-;-;-;-;-
+minecraft:dye@9|2|Pink Dye From Red Bonemeal|minecraft:dye@1;minecraft:dye@15;-;-;-;-;-;-;-
+minecraft:emerald@0|1|Diamond To Emerald|projecte:item.pe_philosophers_stone@0;#gemDiamond;#gemDiamond;-;-;-;-;-;-
+minecraft:emerald@0|9|Emerald|minecraft:emerald_block@0;-;-;-;-;-;-;-;-
+minecraft:emerald_block@0|1|Emerald Block|minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0;minecraft:emerald@0
+minecraft:enchanting_table@0|1|Enchanting Table|-;minecraft:book@0;-;minecraft:diamond@0;minecraft:obsidian@0;minecraft:diamond@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0
+minecraft:end_bricks@0|4|End Bricks|minecraft:end_stone@0;minecraft:end_stone@0;-;minecraft:end_stone@0;minecraft:end_stone@0;-;-;-;-
+minecraft:end_crystal@0|1|End Crystal|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:ender_eye@0;minecraft:glass@0;minecraft:glass@0;minecraft:ghast_tear@0;minecraft:glass@0
+minecraft:end_rod@0|4|End Rod|minecraft:blaze_rod@0;-;-;minecraft:chorus_fruit_popped@0;-;-;-;-;-
+minecraft:ender_chest@0|1|Ender Chest|minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:ender_eye@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0;minecraft:obsidian@0
+minecraft:ender_eye@0|1|Ender Eye|minecraft:ender_pearl@0;minecraft:blaze_powder@0;-;-;-;-;-;-;-
+minecraft:ender_pearl@0|1|Iron To Ender Pearl|projecte:item.pe_philosophers_stone@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron;-;-;-;-
+minecraft:fence@0|3|Fence|minecraft:planks@0;minecraft:stick@0;minecraft:planks@0;minecraft:planks@0;minecraft:stick@0;minecraft:planks@0;-;-;-
+minecraft:fence_gate@0|1|Fence Gate|minecraft:stick@0;minecraft:planks@0;minecraft:stick@0;minecraft:stick@0;minecraft:planks@0;minecraft:stick@0;-;-;-
+minecraft:fermented_spider_eye@0|1|Fermented Spider Eye|minecraft:spider_eye@0;minecraft:brown_mushroom@0;minecraft:sugar@0;-;-;-;-;-;-
+minecraft:fire_charge@0|3|Fire Charge|minecraft:gunpowder@0;minecraft:blaze_powder@0;minecraft:coal@0,minecraft:coal@1;-;-;-;-;-;-
+minecraft:fishing_rod@0|1|Fishing Rod|-;-;minecraft:stick@0;-;minecraft:stick@0;minecraft:string@0;minecraft:stick@0;-;minecraft:string@0
+minecraft:flint_and_steel@0|1|Flint And Steel|minecraft:iron_ingot@0;minecraft:flint@0;-;-;-;-;-;-;-
+minecraft:flower_pot@0|1|Flower Pot|minecraft:brick@0;-;minecraft:brick@0;-;minecraft:brick@0;-;-;-;-
+minecraft:furnace@0|1|Furnace|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0
+minecraft:furnace_minecart@0|1|Furnace Minecart|minecraft:furnace@0;-;-;minecraft:minecart@0;-;-;-;-;-
+minecraft:glass_bottle@0|3|Glass Bottle|minecraft:glass@0;-;minecraft:glass@0;-;minecraft:glass@0;-;-;-;-
+minecraft:glass_pane@0|16|Glass Pane|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;-;-;-
+minecraft:glowstone@0|1|Glowstone|minecraft:glowstone_dust@0;minecraft:glowstone_dust@0;-;minecraft:glowstone_dust@0;minecraft:glowstone_dust@0;-;-;-;-
+minecraft:gold_block@0|1|Gold Block|minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0
+minecraft:gold_ingot@0|1|Gold Ingot From Nuggets|minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0
+minecraft:gold_ingot@0|1|Iron To Gold|projecte:item.pe_philosophers_stone@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron;#ingotIron;#ingotIron;#ingotIron;#ingotIron
+minecraft:gold_ingot@0|4|Diamond To Iron|projecte:item.pe_philosophers_stone@0;#gemDiamond;-;-;-;-;-;-;-
+minecraft:gold_ingot@0|9|Gold Ingot From Block|minecraft:gold_block@0;-;-;-;-;-;-;-;-
+minecraft:gold_nugget@0|9|Gold Nugget|minecraft:gold_ingot@0;-;-;-;-;-;-;-;-
+minecraft:golden_apple@0|1|Golden Apple|minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:apple@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0
+minecraft:golden_axe@0|1|Golden Axe|minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:golden_boots@0|1|Golden Boots|minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;-;-;-
+minecraft:golden_carrot@0|1|Golden Carrot|minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:carrot@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0
+minecraft:golden_chestplate@0|1|Golden Chestplate|minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0
+minecraft:golden_helmet@0|1|Golden Helmet|minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;-;-;-
+minecraft:golden_hoe@0|1|Golden Hoe|minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:golden_leggings@0|1|Golden Leggings|minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:gold_ingot@0
+minecraft:golden_pickaxe@0|1|Golden Pickaxe|minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:golden_rail@0|6|Golden Rail|minecraft:gold_ingot@0;-;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:stick@0;minecraft:gold_ingot@0;minecraft:gold_ingot@0;minecraft:redstone@0;minecraft:gold_ingot@0
+minecraft:golden_shovel@0|1|Golden Shovel|minecraft:gold_ingot@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-;-
+minecraft:golden_sword@0|1|Golden Sword|minecraft:gold_ingot@0;-;-;minecraft:gold_ingot@0;-;-;minecraft:stick@0;-;-
+minecraft:grass@0|1|Dirt To Grass|projecte:item.pe_arcana_ring@*;#dirt;-;-;-;-;-;-;-
+minecraft:hay_block@0|1|Hay Block|minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0;minecraft:wheat@0
+minecraft:heavy_weighted_pressure_plate@0|1|Heavy Weighted Pressure Plate|minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;-;-;-;-;-;-
+minecraft:hopper@0|1|Hopper|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:chest@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-
+minecraft:hopper_minecart@0|1|Hopper Minecart|minecraft:hopper@0;-;-;minecraft:minecart@0;-;-;-;-;-
+minecraft:ice@0|1|Water To Ice Arcana|projecte:item.pe_arcana_ring@*;minecraft:water_bucket@0;-;-;-;-;-;-;-
+minecraft:ice@0|1|Water To Ice Zero|projecte:item.pe_zero_ring@0;minecraft:water_bucket@0;-;-;-;-;-;-;-
+minecraft:iron_axe@0|1|Iron Axe|minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:iron_bars@0|16|Iron Bars|minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;-;-
+minecraft:iron_block@0|1|Iron Block|minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0
+minecraft:iron_boots@0|1|Iron Boots|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-;-;-
+minecraft:iron_chestplate@0|1|Iron Chestplate|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0
+minecraft:iron_door@0|3|Iron Door|minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-
+minecraft:iron_helmet@0|1|Iron Helmet|minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-;-;-
+minecraft:iron_hoe@0|1|Iron Hoe|minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:iron_ingot@0|1|Iron Ingot From Nuggets|minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0;minecraft:iron_nugget@0
+minecraft:iron_ingot@0|8|Gold To Iron|projecte:item.pe_philosophers_stone@0;#ingotGold;-;-;-;-;-;-;-
+minecraft:iron_ingot@0|9|Iron Ingot From Block|minecraft:iron_block@0;-;-;-;-;-;-;-;-
+minecraft:iron_leggings@0|1|Iron Leggings|minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0
+minecraft:iron_nugget@0|9|Iron Nugget|minecraft:iron_ingot@0;-;-;-;-;-;-;-;-
+minecraft:iron_pickaxe@0|1|Iron Pickaxe|minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:iron_shovel@0|1|Iron Shovel|minecraft:iron_ingot@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-;-
+minecraft:iron_sword@0|1|Iron Sword|minecraft:iron_ingot@0;-;-;minecraft:iron_ingot@0;-;-;minecraft:stick@0;-;-
+minecraft:iron_trapdoor@0|1|Iron Trapdoor|minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;-;-;-
+minecraft:item_frame@0|1|Item Frame|minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:leather@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0
+minecraft:jukebox@0|1|Jukebox|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:diamond@0;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5
+minecraft:jungle_boat@0|1|Jungle Boat|minecraft:planks@3;-;minecraft:planks@3;minecraft:planks@3;minecraft:planks@3;minecraft:planks@3;-;-;-
+minecraft:jungle_door@0|3|Jungle Door|minecraft:planks@3;minecraft:planks@3;-;minecraft:planks@3;minecraft:planks@3;-;minecraft:planks@3;minecraft:planks@3;-
+minecraft:jungle_fence@0|3|Jungle Fence|minecraft:planks@3;minecraft:stick@0;minecraft:planks@3;minecraft:planks@3;minecraft:stick@0;minecraft:planks@3;-;-;-
+minecraft:jungle_fence_gate@0|1|Jungle Fence Gate|minecraft:stick@0;minecraft:planks@3;minecraft:stick@0;minecraft:stick@0;minecraft:planks@3;minecraft:stick@0;-;-;-
+minecraft:jungle_stairs@0|4|Jungle Stairs|minecraft:planks@3;-;-;minecraft:planks@3;minecraft:planks@3;-;minecraft:planks@3;minecraft:planks@3;minecraft:planks@3
+minecraft:ladder@0|3|Ladder|minecraft:stick@0;-;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;-;minecraft:stick@0
+minecraft:lapis_block@0|1|Lapis Block|minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4;minecraft:dye@4
+minecraft:lava_bucket@0|1|Redstone To Lava|projecte:item.pe_volcanite_amulet@0;minecraft:bucket@0;#dustRedstone;-;-;-;-;-;-
+minecraft:lead@0|2|Lead|minecraft:string@0;minecraft:string@0;-;minecraft:string@0;minecraft:slime_ball@0;-;-;-;minecraft:string@0
+minecraft:leather@0|1|Leather|minecraft:rabbit_hide@0;minecraft:rabbit_hide@0;-;minecraft:rabbit_hide@0;minecraft:rabbit_hide@0;-;-;-;-
+minecraft:leather_boots@0|1|Leather Boots|minecraft:leather@0;-;minecraft:leather@0;minecraft:leather@0;-;minecraft:leather@0;-;-;-
+minecraft:leather_chestplate@0|1|Leather Chestplate|minecraft:leather@0;-;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0
+minecraft:leather_helmet@0|1|Leather Helmet|minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;-;minecraft:leather@0;-;-;-
+minecraft:leather_leggings@0|1|Leather Leggings|minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;minecraft:leather@0;-;minecraft:leather@0;minecraft:leather@0;-;minecraft:leather@0
+minecraft:lever@0|1|Lever|minecraft:stick@0;-;-;minecraft:cobblestone@0;-;-;-;-;-
+minecraft:light_weighted_pressure_plate@0|1|Light Weighted Pressure Plate|minecraft:gold_ingot@0;minecraft:gold_ingot@0;-;-;-;-;-;-;-
+minecraft:lit_pumpkin@0|1|Lit Pumpkin|minecraft:pumpkin@0;-;-;minecraft:torch@0;-;-;-;-;-
+minecraft:magma@0|1|Magma|minecraft:magma_cream@0;minecraft:magma_cream@0;-;minecraft:magma_cream@0;minecraft:magma_cream@0;-;-;-;-
+minecraft:magma_cream@0|1|Magma Cream|minecraft:blaze_powder@0;minecraft:slime_ball@0;-;-;-;-;-;-;-
+minecraft:map@0|1|Map|minecraft:paper@0;minecraft:paper@0;minecraft:paper@0;minecraft:paper@0;minecraft:compass@0;minecraft:paper@0;minecraft:paper@0;minecraft:paper@0;minecraft:paper@0
+minecraft:melon_block@0|1|Melon Block|minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0;minecraft:melon@0
+minecraft:melon_seeds@0|1|Melon Seeds|minecraft:melon@0;-;-;-;-;-;-;-;-
+minecraft:minecart@0|1|Minecart|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;-;-
+minecraft:mossy_cobblestone@0|1|Mossy Cobblestone|minecraft:cobblestone@0;minecraft:vine@0;-;-;-;-;-;-;-
+minecraft:mushroom_stew@0|1|Mushroom Stew|minecraft:brown_mushroom@0;minecraft:red_mushroom@0;minecraft:bowl@0;-;-;-;-;-;-
+minecraft:nether_brick@0|1|Nether Brick|minecraft:netherbrick@0;minecraft:netherbrick@0;-;minecraft:netherbrick@0;minecraft:netherbrick@0;-;-;-;-
+minecraft:nether_brick_fence@0|6|Nether Brick Fence|minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0;-;-;-
+minecraft:nether_brick_stairs@0|4|Nether Brick Stairs|minecraft:nether_brick@0;-;-;minecraft:nether_brick@0;minecraft:nether_brick@0;-;minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0
+minecraft:nether_wart_block@0|1|Nether Wart Block|minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0;minecraft:nether_wart@0
+minecraft:noteblock@0|1|Noteblock|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:redstone@0;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5
+minecraft:oak_stairs@0|4|Oak Stairs|minecraft:planks@0;-;-;minecraft:planks@0;minecraft:planks@0;-;minecraft:planks@0;minecraft:planks@0;minecraft:planks@0
+minecraft:observer@0|1|Observer|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:quartz@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0
+minecraft:painting@0|1|Painting|minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:wool@0,minecraft:wool@1,minecraft:wool@10,minecraft:wool@11,minecraft:wool@12,minecraft:wool@13,minecraft:wool@14,minecraft:wool@15,minecraft:wool@2,minecraft:wool@3,minecraft:wool@4,minecraft:wool@5,minecraft:wool@6,minecraft:wool@7,minecraft:wool@8,minecraft:wool@9;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0;minecraft:stick@0
+minecraft:paper@0|3|Paper|minecraft:reeds@0;minecraft:reeds@0;minecraft:reeds@0;-;-;-;-;-;-
+minecraft:piston@0|1|Piston|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:cobblestone@0;minecraft:iron_ingot@0;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:redstone@0;minecraft:cobblestone@0
+minecraft:planks@0|4|Oak Planks|minecraft:log@0;-;-;-;-;-;-;-;-
+minecraft:planks@1|4|Spruce Planks|minecraft:log@1;-;-;-;-;-;-;-;-
+minecraft:planks@2|4|Birch Planks|minecraft:log@2;-;-;-;-;-;-;-;-
+minecraft:planks@3|4|Jungle Planks|minecraft:log@3;-;-;-;-;-;-;-;-
+minecraft:planks@4|4|Acacia Planks|minecraft:log2@0;-;-;-;-;-;-;-;-
+minecraft:planks@5|4|Dark Oak Planks|minecraft:log2@1;-;-;-;-;-;-;-;-
+minecraft:prismarine@0|1|Prismarine|minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;-;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;-;-;-;-
+minecraft:prismarine@1|1|Prismarine Bricks|minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0
+minecraft:prismarine@2|1|Dark Prismarine|minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:dye@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0;minecraft:prismarine_shard@0
+minecraft:pumpkin_pie@0|1|Pumpkin Pie|minecraft:pumpkin@0;minecraft:sugar@0;minecraft:egg@0;-;-;-;-;-;-
+minecraft:pumpkin_seeds@0|4|Pumpkin Seeds|minecraft:pumpkin@0;-;-;-;-;-;-;-;-
+minecraft:purple_shulker_box@0|1|Purple Shulker Box|minecraft:shulker_shell@0;-;-;minecraft:chest@0;-;-;minecraft:shulker_shell@0;-;-
+minecraft:purpur_block@0|4|Purpur Block|minecraft:chorus_fruit_popped@0;minecraft:chorus_fruit_popped@0;-;minecraft:chorus_fruit_popped@0;minecraft:chorus_fruit_popped@0;-;-;-;-
+minecraft:purpur_pillar@0|1|Purpur Pillar|minecraft:purpur_slab@0;-;-;minecraft:purpur_slab@0;-;-;-;-;-
+minecraft:purpur_slab@0|6|Purpur Slab|minecraft:purpur_block@0;minecraft:purpur_block@0;minecraft:purpur_block@0;-;-;-;-;-;-
+minecraft:purpur_stairs@0|4|Purpur Stairs|minecraft:purpur_block@0;-;-;minecraft:purpur_block@0;minecraft:purpur_block@0;-;minecraft:purpur_block@0;minecraft:purpur_block@0;minecraft:purpur_block@0
+minecraft:quartz_block@0|1|Quartz Block|minecraft:quartz@0;minecraft:quartz@0;-;minecraft:quartz@0;minecraft:quartz@0;-;-;-;-
+minecraft:quartz_block@1|1|Chiseled Quartz Block|minecraft:stone_slab@7;-;-;minecraft:stone_slab@7;-;-;-;-;-
+minecraft:quartz_block@2|2|Pillar Quartz Block|minecraft:quartz_block@0;-;-;minecraft:quartz_block@0;-;-;-;-;-
+minecraft:quartz_stairs@0|4|Quartz Stairs|minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;-;-;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;-;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2
+minecraft:rabbit_stew@0|1|Rabbit Stew From Brown Mushroom|-;minecraft:cooked_rabbit@0;-;minecraft:carrot@0;minecraft:baked_potato@0;minecraft:brown_mushroom@0;-;minecraft:bowl@0;-
+minecraft:rabbit_stew@0|1|Rabbit Stew From Red Mushroom|-;minecraft:cooked_rabbit@0;-;minecraft:carrot@0;minecraft:baked_potato@0;minecraft:red_mushroom@0;-;minecraft:bowl@0;-
+minecraft:rail@0|16|Rail|minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;minecraft:iron_ingot@0;minecraft:stick@0;minecraft:iron_ingot@0;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0
+minecraft:red_nether_brick@0|1|Red Nether Brick|minecraft:netherbrick@0;minecraft:nether_wart@0;-;minecraft:nether_wart@0;minecraft:netherbrick@0;-;-;-;-
+minecraft:red_sandstone@0|1|Red Sandstone|minecraft:sand@1;minecraft:sand@1;-;minecraft:sand@1;minecraft:sand@1;-;-;-;-
+minecraft:red_sandstone@1|1|Chiseled Red Sandstone|minecraft:stone_slab2@0;-;-;minecraft:stone_slab2@0;-;-;-;-;-
+minecraft:red_sandstone@2|4|Smooth Red Sandstone|minecraft:red_sandstone@0;minecraft:red_sandstone@0;-;minecraft:red_sandstone@0;minecraft:red_sandstone@0;-;-;-;-
+minecraft:red_sandstone_stairs@0|4|Red Sandstone Stairs|minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;-;-;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;-;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2
+minecraft:redstone@0|9|Redstone|minecraft:redstone_block@0;-;-;-;-;-;-;-;-
+minecraft:redstone_block@0|1|Redstone Block|minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0;minecraft:redstone@0
+minecraft:redstone_lamp@0|1|Redstone Lamp|-;minecraft:redstone@0;-;minecraft:redstone@0;minecraft:glowstone@0;minecraft:redstone@0;-;minecraft:redstone@0;-
+minecraft:redstone_torch@0|1|Redstone Torch|minecraft:redstone@0;-;-;minecraft:stick@0;-;-;-;-;-
+minecraft:repeater@0|1|Repeater|minecraft:redstone_torch@0;minecraft:redstone@0;minecraft:redstone_torch@0;minecraft:stone@0;minecraft:stone@0;minecraft:stone@0;-;-;-
+minecraft:sandstone@0|1|Sandstone|minecraft:sand@0;minecraft:sand@0;-;minecraft:sand@0;minecraft:sand@0;-;-;-;-
+minecraft:sandstone@1|1|Chiseled Sandstone|minecraft:stone_slab@1;-;-;minecraft:stone_slab@1;-;-;-;-;-
+minecraft:sandstone@2|4|Smooth Sandstone|minecraft:sandstone@0;minecraft:sandstone@0;-;minecraft:sandstone@0;minecraft:sandstone@0;-;-;-;-
+minecraft:sandstone_stairs@0|4|Sandstone Stairs|minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;-;-;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;-;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2
+minecraft:sea_lantern@0|1|Sea Lantern|minecraft:prismarine_shard@0;minecraft:prismarine_crystals@0;minecraft:prismarine_shard@0;minecraft:prismarine_crystals@0;minecraft:prismarine_crystals@0;minecraft:prismarine_crystals@0;minecraft:prismarine_shard@0;minecraft:prismarine_crystals@0;minecraft:prismarine_shard@0
+minecraft:shears@0|1|Shears|-;minecraft:iron_ingot@0;-;minecraft:iron_ingot@0;-;-;-;-;-
+minecraft:shield@0|1|Shield|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:iron_ingot@0;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-
+minecraft:sign@0|3|Sign|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:stick@0;-
+minecraft:slime@0|1|Slime|minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0;minecraft:slime_ball@0
+minecraft:slime_ball@0|9|Slime Ball|minecraft:slime@0;-;-;-;-;-;-;-;-
+minecraft:snow@0|1|Snow|minecraft:snowball@0;minecraft:snowball@0;-;minecraft:snowball@0;minecraft:snowball@0;-;-;-;-
+minecraft:snow_layer@0|6|Snow Layer|minecraft:snow@0;minecraft:snow@0;minecraft:snow@0;-;-;-;-;-;-
+minecraft:speckled_melon@0|1|Speckled Melon|minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:melon@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0;minecraft:gold_nugget@0
+minecraft:spectral_arrow@0|2|Spectral Arrow|-;minecraft:glowstone_dust@0;-;minecraft:glowstone_dust@0;minecraft:arrow@0;minecraft:glowstone_dust@0;-;minecraft:glowstone_dust@0;-
+minecraft:spruce_boat@0|1|Spruce Boat|minecraft:planks@1;-;minecraft:planks@1;minecraft:planks@1;minecraft:planks@1;minecraft:planks@1;-;-;-
+minecraft:spruce_door@0|3|Spruce Door|minecraft:planks@1;minecraft:planks@1;-;minecraft:planks@1;minecraft:planks@1;-;minecraft:planks@1;minecraft:planks@1;-
+minecraft:spruce_fence@0|3|Spruce Fence|minecraft:planks@1;minecraft:stick@0;minecraft:planks@1;minecraft:planks@1;minecraft:stick@0;minecraft:planks@1;-;-;-
+minecraft:spruce_fence_gate@0|1|Spruce Fence Gate|minecraft:stick@0;minecraft:planks@1;minecraft:stick@0;minecraft:stick@0;minecraft:planks@1;minecraft:stick@0;-;-;-
+minecraft:spruce_stairs@0|4|Spruce Stairs|minecraft:planks@1;-;-;minecraft:planks@1;minecraft:planks@1;-;minecraft:planks@1;minecraft:planks@1;minecraft:planks@1
+minecraft:stained_glass@0|8|White Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@15;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@10|8|Purple Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@5;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@11|8|Blue Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@4;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@12|8|Brown Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@3;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@13|8|Green Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@2;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@14|8|Red Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@1;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@15|8|Black Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@1|8|Orange Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@14;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@2|8|Magenta Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@13;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@3|8|Light Blue Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@12;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@4|8|Yellow Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@11;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@5|8|Lime Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@10;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@6|8|Pink Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@9;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@7|8|Gray Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@8;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@8|8|Light Gray Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@7;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass@9|8|Cyan Stained Glass|minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:dye@6;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0;minecraft:glass@0
+minecraft:stained_glass_pane@0|16|White Stained Glass Pane|minecraft:stained_glass@0;minecraft:stained_glass@0;minecraft:stained_glass@0;minecraft:stained_glass@0;minecraft:stained_glass@0;minecraft:stained_glass@0;-;-;-
+minecraft:stained_glass_pane@10|16|Purple Stained Glass Pane|minecraft:stained_glass@10;minecraft:stained_glass@10;minecraft:stained_glass@10;minecraft:stained_glass@10;minecraft:stained_glass@10;minecraft:stained_glass@10;-;-;-
+minecraft:stained_glass_pane@11|16|Blue Stained Glass Pane|minecraft:stained_glass@11;minecraft:stained_glass@11;minecraft:stained_glass@11;minecraft:stained_glass@11;minecraft:stained_glass@11;minecraft:stained_glass@11;-;-;-
+minecraft:stained_glass_pane@12|16|Brown Stained Glass Pane|minecraft:stained_glass@12;minecraft:stained_glass@12;minecraft:stained_glass@12;minecraft:stained_glass@12;minecraft:stained_glass@12;minecraft:stained_glass@12;-;-;-
+minecraft:stained_glass_pane@13|16|Green Stained Glass Pane|minecraft:stained_glass@13;minecraft:stained_glass@13;minecraft:stained_glass@13;minecraft:stained_glass@13;minecraft:stained_glass@13;minecraft:stained_glass@13;-;-;-
+minecraft:stained_glass_pane@14|16|Red Stained Glass Pane|minecraft:stained_glass@14;minecraft:stained_glass@14;minecraft:stained_glass@14;minecraft:stained_glass@14;minecraft:stained_glass@14;minecraft:stained_glass@14;-;-;-
+minecraft:stained_glass_pane@15|16|Black Stained Glass Pane|minecraft:stained_glass@15;minecraft:stained_glass@15;minecraft:stained_glass@15;minecraft:stained_glass@15;minecraft:stained_glass@15;minecraft:stained_glass@15;-;-;-
+minecraft:stained_glass_pane@1|16|Orange Stained Glass Pane|minecraft:stained_glass@1;minecraft:stained_glass@1;minecraft:stained_glass@1;minecraft:stained_glass@1;minecraft:stained_glass@1;minecraft:stained_glass@1;-;-;-
+minecraft:stained_glass_pane@2|16|Magenta Stained Glass Pane|minecraft:stained_glass@2;minecraft:stained_glass@2;minecraft:stained_glass@2;minecraft:stained_glass@2;minecraft:stained_glass@2;minecraft:stained_glass@2;-;-;-
+minecraft:stained_glass_pane@3|16|Light Blue Stained Glass Pane|minecraft:stained_glass@3;minecraft:stained_glass@3;minecraft:stained_glass@3;minecraft:stained_glass@3;minecraft:stained_glass@3;minecraft:stained_glass@3;-;-;-
+minecraft:stained_glass_pane@4|16|Yellow Stained Glass Pane|minecraft:stained_glass@4;minecraft:stained_glass@4;minecraft:stained_glass@4;minecraft:stained_glass@4;minecraft:stained_glass@4;minecraft:stained_glass@4;-;-;-
+minecraft:stained_glass_pane@5|16|Lime Stained Glass Pane|minecraft:stained_glass@5;minecraft:stained_glass@5;minecraft:stained_glass@5;minecraft:stained_glass@5;minecraft:stained_glass@5;minecraft:stained_glass@5;-;-;-
+minecraft:stained_glass_pane@6|16|Pink Stained Glass Pane|minecraft:stained_glass@6;minecraft:stained_glass@6;minecraft:stained_glass@6;minecraft:stained_glass@6;minecraft:stained_glass@6;minecraft:stained_glass@6;-;-;-
+minecraft:stained_glass_pane@7|16|Gray Stained Glass Pane|minecraft:stained_glass@7;minecraft:stained_glass@7;minecraft:stained_glass@7;minecraft:stained_glass@7;minecraft:stained_glass@7;minecraft:stained_glass@7;-;-;-
+minecraft:stained_glass_pane@8|16|Light Gray Stained Glass Pane|minecraft:stained_glass@8;minecraft:stained_glass@8;minecraft:stained_glass@8;minecraft:stained_glass@8;minecraft:stained_glass@8;minecraft:stained_glass@8;-;-;-
+minecraft:stained_glass_pane@9|16|Cyan Stained Glass Pane|minecraft:stained_glass@9;minecraft:stained_glass@9;minecraft:stained_glass@9;minecraft:stained_glass@9;minecraft:stained_glass@9;minecraft:stained_glass@9;-;-;-
+minecraft:stained_hardened_clay@0|8|White Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@15;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@10|8|Purple Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@5;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@11|8|Blue Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@4;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@12|8|Brown Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@3;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@13|8|Green Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@2;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@14|8|Red Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@1;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@15|8|Black Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@1|8|Orange Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@14;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@2|8|Magenta Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@13;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@3|8|Light Blue Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@12;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@4|8|Yellow Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@11;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@5|8|Lime Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@10;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@6|8|Pink Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@9;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@7|8|Gray Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@8;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@8|8|Light Gray Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@7;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stained_hardened_clay@9|8|Cyan Stained Hardened Clay|minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:dye@6;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0;minecraft:hardened_clay@0
+minecraft:stick@0|4|Stick|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-;-;-
+minecraft:sticky_piston@0|1|Sticky Piston|minecraft:slime_ball@0;-;-;minecraft:piston@0;-;-;-;-;-
+minecraft:stone@1|1|Granite|minecraft:stone@3;minecraft:quartz@0;-;-;-;-;-;-;-
+minecraft:stone@2|4|Polished Granite|minecraft:stone@1;minecraft:stone@1;-;minecraft:stone@1;minecraft:stone@1;-;-;-;-
+minecraft:stone@3|2|Diorite|minecraft:cobblestone@0;minecraft:quartz@0;-;minecraft:quartz@0;minecraft:cobblestone@0;-;-;-;-
+minecraft:stone@4|4|Polished Diorite|minecraft:stone@3;minecraft:stone@3;-;minecraft:stone@3;minecraft:stone@3;-;-;-;-
+minecraft:stone@5|2|Andesite|minecraft:stone@3;minecraft:cobblestone@0;-;-;-;-;-;-;-
+minecraft:stone@6|4|Polished Andesite|minecraft:stone@5;minecraft:stone@5;-;minecraft:stone@5;minecraft:stone@5;-;-;-;-
+minecraft:stone_axe@0|1|Stone Axe|minecraft:cobblestone@0;minecraft:cobblestone@0;-;minecraft:cobblestone@0;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:stone_brick_stairs@0|4|Stone Brick Stairs|minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;-;-;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;-;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3
+minecraft:stone_button@0|1|Stone Button|minecraft:stone@0;-;-;-;-;-;-;-;-
+minecraft:stone_hoe@0|1|Stone Hoe|minecraft:cobblestone@0;minecraft:cobblestone@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:stone_pickaxe@0|1|Stone Pickaxe|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:stone_pressure_plate@0|1|Stone Pressure Plate|minecraft:stone@0;minecraft:stone@0;-;-;-;-;-;-;-
+minecraft:stone_shovel@0|1|Stone Shovel|minecraft:cobblestone@0;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-;-
+minecraft:stone_slab2@0|6|Red Sandstone Slab|minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;minecraft:red_sandstone@0,minecraft:red_sandstone@1,minecraft:red_sandstone@2;-;-;-;-;-;-
+minecraft:stone_slab@0|6|Stone Slab|minecraft:stone@0;minecraft:stone@0;minecraft:stone@0;-;-;-;-;-;-
+minecraft:stone_slab@1|6|Sandstone Slab|minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;minecraft:sandstone@0,minecraft:sandstone@1,minecraft:sandstone@2;-;-;-;-;-;-
+minecraft:stone_slab@3|6|Cobblestone Slab|minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0;-;-;-;-;-;-
+minecraft:stone_slab@4|6|Brick Slab|minecraft:brick_block@0;minecraft:brick_block@0;minecraft:brick_block@0;-;-;-;-;-;-
+minecraft:stone_slab@5|6|Stone Brick Slab|minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;minecraft:stonebrick@0,minecraft:stonebrick@1,minecraft:stonebrick@2,minecraft:stonebrick@3;-;-;-;-;-;-
+minecraft:stone_slab@6|6|Nether Brick Slab|minecraft:nether_brick@0;minecraft:nether_brick@0;minecraft:nether_brick@0;-;-;-;-;-;-
+minecraft:stone_slab@7|6|Quartz Slab|minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;minecraft:quartz_block@0,minecraft:quartz_block@1,minecraft:quartz_block@2;-;-;-;-;-;-
+minecraft:stone_stairs@0|4|Stone Stairs|minecraft:cobblestone@0;-;-;minecraft:cobblestone@0;minecraft:cobblestone@0;-;minecraft:cobblestone@0;minecraft:cobblestone@0;minecraft:cobblestone@0
+minecraft:stone_sword@0|1|Stone Sword|minecraft:cobblestone@0;-;-;minecraft:cobblestone@0;-;-;minecraft:stick@0;-;-
+minecraft:stonebrick@0|4|Stonebrick|minecraft:stone@0;minecraft:stone@0;-;minecraft:stone@0;minecraft:stone@0;-;-;-;-
+minecraft:stonebrick@1|1|Mossy Stonebrick|minecraft:stonebrick@0;minecraft:vine@0;-;-;-;-;-;-;-
+minecraft:stonebrick@3|1|Chiseled Stonebrick|minecraft:stone_slab@5;-;-;minecraft:stone_slab@5;-;-;-;-;-
+minecraft:sugar@0|1|Sugar|minecraft:reeds@0;-;-;-;-;-;-;-;-
+minecraft:tnt@0|1|Tnt|minecraft:gunpowder@0;minecraft:sand@0,minecraft:sand@1;minecraft:gunpowder@0;minecraft:sand@0,minecraft:sand@1;minecraft:gunpowder@0;minecraft:sand@0,minecraft:sand@1;minecraft:gunpowder@0;minecraft:sand@0,minecraft:sand@1;minecraft:gunpowder@0
+minecraft:tnt_minecart@0|1|Tnt Minecart|minecraft:tnt@0;-;-;minecraft:minecart@0;-;-;-;-;-
+minecraft:torch@0|4|Torch|minecraft:coal@0,minecraft:coal@1;-;-;minecraft:stick@0;-;-;-;-;-
+minecraft:trapdoor@0|2|Trapdoor|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-
+minecraft:trapped_chest@0|1|Trapped Chest|minecraft:chest@0;minecraft:tripwire_hook@0;-;-;-;-;-;-;-
+minecraft:tripwire_hook@0|2|Tripwire Hook|minecraft:iron_ingot@0;-;-;minecraft:stick@0;-;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-
+minecraft:wheat@0|9|Wheat|minecraft:hay_block@0;-;-;-;-;-;-;-;-
+minecraft:wooden_axe@0|1|Wooden Axe|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:wooden_button@0|1|Wooden Button|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-;-;-;-;-;-
+minecraft:wooden_door@0|3|Wooden Door|minecraft:planks@0;minecraft:planks@0;-;minecraft:planks@0;minecraft:planks@0;-;minecraft:planks@0;minecraft:planks@0;-
+minecraft:wooden_hoe@0|1|Wooden Hoe|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:wooden_pickaxe@0|1|Wooden Pickaxe|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;minecraft:stick@0;-;-;minecraft:stick@0;-
+minecraft:wooden_pressure_plate@0|1|Wooden Pressure Plate|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;-;-;-;-;-
+minecraft:wooden_shovel@0|1|Wooden Shovel|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;minecraft:stick@0;-;-;minecraft:stick@0;-;-
+minecraft:wooden_slab@0|6|Oak Wooden Slab|minecraft:planks@0;minecraft:planks@0;minecraft:planks@0;-;-;-;-;-;-
+minecraft:wooden_slab@1|6|Spruce Wooden Slab|minecraft:planks@1;minecraft:planks@1;minecraft:planks@1;-;-;-;-;-;-
+minecraft:wooden_slab@2|6|Birch Wooden Slab|minecraft:planks@2;minecraft:planks@2;minecraft:planks@2;-;-;-;-;-;-
+minecraft:wooden_slab@3|6|Jungle Wooden Slab|minecraft:planks@3;minecraft:planks@3;minecraft:planks@3;-;-;-;-;-;-
+minecraft:wooden_slab@4|6|Acacia Wooden Slab|minecraft:planks@4;minecraft:planks@4;minecraft:planks@4;-;-;-;-;-;-
+minecraft:wooden_slab@5|6|Dark Oak Wooden Slab|minecraft:planks@5;minecraft:planks@5;minecraft:planks@5;-;-;-;-;-;-
+minecraft:wooden_sword@0|1|Wooden Sword|minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;minecraft:planks@0,minecraft:planks@1,minecraft:planks@2,minecraft:planks@3,minecraft:planks@4,minecraft:planks@5;-;-;minecraft:stick@0;-;-
+minecraft:wool@0|1|String To Wool|minecraft:string@0;minecraft:string@0;-;minecraft:string@0;minecraft:string@0;-;-;-;-
+minecraft:wool@10|1|Purple Wool|minecraft:dye@5;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@11|1|Blue Wool|minecraft:dye@4;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@12|1|Brown Wool|minecraft:dye@3;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@13|1|Green Wool|minecraft:dye@2;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@14|1|Red Wool|minecraft:dye@1;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@15|1|Black Wool|minecraft:dye@0;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@1|1|Orange Wool|minecraft:dye@14;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@2|1|Magenta Wool|minecraft:dye@13;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@3|1|Light Blue Wool|minecraft:dye@12;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@4|1|Yellow Wool|minecraft:dye@11;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@5|1|Lime Wool|minecraft:dye@10;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@6|1|Pink Wool|minecraft:dye@9;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@7|1|Gray Wool|minecraft:dye@8;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@8|1|Light Gray Wool|minecraft:dye@7;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:wool@9|1|Cyan Wool|minecraft:dye@6;minecraft:wool@0;-;-;-;-;-;-;-
+minecraft:writable_book@0|1|Writable Book|minecraft:book@0;minecraft:dye@0;minecraft:feather@0;-;-;-;-;-;-
+plethora:keyboard@0|1|Keyboard|-;-;computercraft:peripheral@1;#stone;#stone;#ingotIron;#stone;#stone;#stone
+plethora:manipulator@0|1|Manipulator Mark 1|#blockGlass;#ingotGold;#blockGlass;#dustRedstone;computercraft:cable@1;#dustRedstone;#ingotIron;#ingotIron;#ingotIron
+plethora:manipulator@1|1|Manipulator Mark 2|#ingotGold;#ingotGold;#ingotGold;#dustRedstone;plethora:manipulator@0;#dustRedstone;#ingotIron;#ingotIron;#ingotIron
+plethora:module@0|1|Module Introspection|#ingotGold;#chestEnder;#ingotGold;#chestEnder;minecraft:diamond_helmet@0;#chestEnder;#ingotGold;#chestEnder;#ingotGold
+plethora:module@2|1|Module Scanner|minecraft:ender_eye@0;#dirt;minecraft:ender_eye@0;#ingotIron;minecraft:observer@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron
+plethora:module@3|1|Module Sensor|minecraft:ender_eye@0;minecraft:rotten_flesh@0;minecraft:ender_eye@0;#ingotIron;minecraft:observer@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron
+plethora:module@5|1|Module Chat|-;#dustRedstone;#stone;minecraft:wool@0,minecraft:wool@1,minecraft:wool@10,minecraft:wool@11,minecraft:wool@12,minecraft:wool@13,minecraft:wool@14,minecraft:wool@15,minecraft:wool@2,minecraft:wool@3,minecraft:wool@4,minecraft:wool@5,minecraft:wool@6,minecraft:wool@7,minecraft:wool@8,minecraft:wool@9;#dustRedstone;minecraft:noteblock@0;#ingotIron;#ingotIron;#stone
+plethora:module@6|1|Module Glasses|computercraft:peripheral@1;#ingotIron;computercraft:peripheral@1;computercraft:peripheral@4;computercraft:peripheral@4;computercraft:peripheral@4;#ingotIron;minecraft:iron_helmet@0;#ingotIron
+plethora:neuralconnector@0|1|Neural Connector|-;-;#dustRedstone;#ingotIron;#ingotIron;#dustRedstone;#ingotIron;#enderpearl;#ingotIron
+plethora:redstone_integrator@0|1|Redstone Integrator|#stone;#dustRedstone;#stone;#dustRedstone;computercraft:cable@0;#dustRedstone;#stone;#dustRedstone;#stone
+projecte:alchemical_chest@0|1|Alchemical Chest|projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@2;#stone;#gemDiamond;#stone;#ingotIron;#chestWood;#ingotIron
+projecte:collector_mk1@0|1|Collector Mk1|#glowstone;#blockGlassColorless;#glowstone;#glowstone;#blockDiamond;#glowstone;#glowstone;minecraft:furnace@0;#glowstone
+projecte:collector_mk2@0|1|Collector Mk2|#glowstone;projecte:item.pe_matter@0;#glowstone;#glowstone;projecte:collector_mk1@0;#glowstone;#glowstone;#glowstone;#glowstone
+projecte:collector_mk3@0|1|Collector Mk3|#glowstone;projecte:item.pe_matter@1;#glowstone;#glowstone;projecte:collector_mk2@0;#glowstone;#glowstone;#glowstone;#glowstone
+projecte:condenser_mk1@0|1|Condenser Mk1|#obsidian;#gemDiamond;#obsidian;#gemDiamond;projecte:alchemical_chest@0;#gemDiamond;#obsidian;#gemDiamond;#obsidian
+projecte:condenser_mk2@0|1|Condenser Mk2|projecte:matter_block@1;projecte:matter_block@0;projecte:matter_block@1;projecte:matter_block@0;projecte:condenser_mk1@0;projecte:matter_block@0;projecte:matter_block@1;projecte:matter_block@0;projecte:matter_block@1
+projecte:dm_furnace@0|1|Dm Furnace|projecte:matter_block@0;projecte:matter_block@0;projecte:matter_block@0;projecte:matter_block@0;minecraft:furnace@0;projecte:matter_block@0;projecte:matter_block@0;projecte:matter_block@0;projecte:matter_block@0
+projecte:dm_pedestal@0|1|Dm Pedestal|projecte:item.pe_matter@1;projecte:matter_block@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:matter_block@0;projecte:item.pe_matter@1;projecte:matter_block@0;projecte:matter_block@0;projecte:matter_block@0
+projecte:fuel_block@0|1|Fuel Block 0|projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0
+projecte:fuel_block@1|1|Fuel Block 1|projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1
+projecte:fuel_block@2|1|Fuel Block 2|projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2
+projecte:interdiction_torch@0|1|Interdiction Torch|minecraft:redstone_torch@0;#gemDiamond;minecraft:redstone_torch@0;#gemDiamond;projecte:item.pe_philosophers_stone@0;#gemDiamond;#dustGlowstone;#dustGlowstone;#dustGlowstone
+projecte:item.pe_alchemical_bag@0|1|Alchemical Bag 0|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@0;projecte:alchemical_chest@0;minecraft:wool@0;minecraft:wool@0;minecraft:wool@0;minecraft:wool@0
+projecte:item.pe_alchemical_bag@0|1|Dye Bag White|projecte:item.pe_alchemical_bag@*;#dyeWhite;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@10|1|Alchemical Bag 10|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@10;projecte:alchemical_chest@0;minecraft:wool@10;minecraft:wool@10;minecraft:wool@10;minecraft:wool@10
+projecte:item.pe_alchemical_bag@10|1|Dye Bag Purple|projecte:item.pe_alchemical_bag@*;#dyePurple;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@11|1|Alchemical Bag 11|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@11;projecte:alchemical_chest@0;minecraft:wool@11;minecraft:wool@11;minecraft:wool@11;minecraft:wool@11
+projecte:item.pe_alchemical_bag@11|1|Dye Bag Blue|projecte:item.pe_alchemical_bag@*;#dyeBlue;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@12|1|Alchemical Bag 12|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@12;projecte:alchemical_chest@0;minecraft:wool@12;minecraft:wool@12;minecraft:wool@12;minecraft:wool@12
+projecte:item.pe_alchemical_bag@12|1|Dye Bag Brown|projecte:item.pe_alchemical_bag@*;#dyeBrown;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@13|1|Alchemical Bag 13|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@13;projecte:alchemical_chest@0;minecraft:wool@13;minecraft:wool@13;minecraft:wool@13;minecraft:wool@13
+projecte:item.pe_alchemical_bag@13|1|Dye Bag Green|projecte:item.pe_alchemical_bag@*;#dyeGreen;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@14|1|Alchemical Bag 14|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@14;projecte:alchemical_chest@0;minecraft:wool@14;minecraft:wool@14;minecraft:wool@14;minecraft:wool@14
+projecte:item.pe_alchemical_bag@14|1|Dye Bag Red|projecte:item.pe_alchemical_bag@*;#dyeRed;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@15|1|Alchemical Bag 15|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@15;projecte:alchemical_chest@0;minecraft:wool@15;minecraft:wool@15;minecraft:wool@15;minecraft:wool@15
+projecte:item.pe_alchemical_bag@15|1|Dye Bag Black|projecte:item.pe_alchemical_bag@*;#dyeBlack;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@1|1|Alchemical Bag 1|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@1;projecte:alchemical_chest@0;minecraft:wool@1;minecraft:wool@1;minecraft:wool@1;minecraft:wool@1
+projecte:item.pe_alchemical_bag@1|1|Dye Bag Orange|projecte:item.pe_alchemical_bag@*;#dyeOrange;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@2|1|Alchemical Bag 2|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@2;projecte:alchemical_chest@0;minecraft:wool@2;minecraft:wool@2;minecraft:wool@2;minecraft:wool@2
+projecte:item.pe_alchemical_bag@2|1|Dye Bag Magenta|projecte:item.pe_alchemical_bag@*;#dyeMagenta;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@3|1|Alchemical Bag 3|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@3;projecte:alchemical_chest@0;minecraft:wool@3;minecraft:wool@3;minecraft:wool@3;minecraft:wool@3
+projecte:item.pe_alchemical_bag@3|1|Dye Bag Light Blue|projecte:item.pe_alchemical_bag@*;#dyeLightBlue;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@4|1|Alchemical Bag 4|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@4;projecte:alchemical_chest@0;minecraft:wool@4;minecraft:wool@4;minecraft:wool@4;minecraft:wool@4
+projecte:item.pe_alchemical_bag@4|1|Dye Bag Yellow|projecte:item.pe_alchemical_bag@*;#dyeYellow;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@5|1|Alchemical Bag 5|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@5;projecte:alchemical_chest@0;minecraft:wool@5;minecraft:wool@5;minecraft:wool@5;minecraft:wool@5
+projecte:item.pe_alchemical_bag@5|1|Dye Bag Lime|projecte:item.pe_alchemical_bag@*;#dyeLime;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@6|1|Alchemical Bag 6|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@6;projecte:alchemical_chest@0;minecraft:wool@6;minecraft:wool@6;minecraft:wool@6;minecraft:wool@6
+projecte:item.pe_alchemical_bag@6|1|Dye Bag Pink|projecte:item.pe_alchemical_bag@*;#dyePink;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@7|1|Alchemical Bag 7|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@7;projecte:alchemical_chest@0;minecraft:wool@7;minecraft:wool@7;minecraft:wool@7;minecraft:wool@7
+projecte:item.pe_alchemical_bag@7|1|Dye Bag Gray|projecte:item.pe_alchemical_bag@*;#dyeGray;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@8|1|Alchemical Bag 8|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@8;projecte:alchemical_chest@0;minecraft:wool@8;minecraft:wool@8;minecraft:wool@8;minecraft:wool@8
+projecte:item.pe_alchemical_bag@8|1|Dye Bag Light Gray|projecte:item.pe_alchemical_bag@*;#dyeLightGray;-;-;-;-;-;-;-
+projecte:item.pe_alchemical_bag@9|1|Alchemical Bag 9|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;minecraft:wool@9;projecte:alchemical_chest@0;minecraft:wool@9;minecraft:wool@9;minecraft:wool@9;minecraft:wool@9
+projecte:item.pe_alchemical_bag@9|1|Dye Bag Cyan|projecte:item.pe_alchemical_bag@*;#dyeCyan;-;-;-;-;-;-;-
+projecte:item.pe_arcana_ring@0|1|Arcana Ring 0|projecte:item.pe_zero_ring@0;projecte:item.pe_ignition@0;projecte:item.pe_harvest_god@0;projecte:item.pe_swrg@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1
+projecte:item.pe_archangel_smite@0|1|Archangel Smite 0|minecraft:bow@0;#feather;minecraft:bow@0;projecte:item.pe_matter@0;projecte:item.pe_ring_iron_band@0;projecte:item.pe_matter@0;minecraft:bow@0;#feather;minecraft:bow@0
+projecte:item.pe_black_hole@0|1|Black Hole 0|#string;#string;#string;projecte:item.pe_matter@0;projecte:item.pe_ring_iron_band@0;projecte:item.pe_matter@0;#string;#string;#string
+projecte:item.pe_body_stone@0|1|Body Stone 0|minecraft:sugar@0;minecraft:sugar@0;minecraft:sugar@0;projecte:item.pe_matter@1;#gemLapis;projecte:item.pe_matter@1;minecraft:sugar@0;minecraft:sugar@0;minecraft:sugar@0
+projecte:item.pe_catalitic_lens@0|1|Catalitic Lens Alt|projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_hyperkinetic_lens@0;projecte:item.pe_matter@0;projecte:item.pe_destruction_catalyst@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0
+projecte:item.pe_catalitic_lens@0|1|Catalitic Lens|projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_destruction_catalyst@0;projecte:item.pe_matter@0;projecte:item.pe_hyperkinetic_lens@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0
+projecte:item.pe_covalence_dust@0|40|Covalence Dust 0|#cobblestone;#cobblestone;#cobblestone;#cobblestone;#cobblestone;#cobblestone;#cobblestone;#cobblestone;minecraft:coal@1
+projecte:item.pe_covalence_dust@1|40|Covalence Dust 1|#ingotIron;#dustRedstone;-;-;-;-;-;-;-
+projecte:item.pe_covalence_dust@2|40|Covalence Dust 2|#gemDiamond;minecraft:coal@0;-;-;-;-;-;-;-
+projecte:item.pe_destruction_catalyst@0|1|Destruction Catalyst|projecte:nova_catalyst@0;projecte:item.pe_fuel@1;projecte:nova_catalyst@0;projecte:item.pe_fuel@1;minecraft:flint_and_steel@*;projecte:item.pe_fuel@1;projecte:nova_catalyst@0;projecte:item.pe_fuel@1;projecte:nova_catalyst@0
+projecte:item.pe_divining_rod_1@0|1|Divining Rod 1|projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0;#stickWood;projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@0
+projecte:item.pe_divining_rod_2@0|1|Divining Rod 2|projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1;projecte:item.pe_divining_rod_1@0;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@1
+projecte:item.pe_divining_rod_3@0|1|Divining Rod 3|projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_divining_rod_2@0;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@2
+projecte:item.pe_dm_armor_0@0|1|Dm Armor 0|projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;-;-;-
+projecte:item.pe_dm_armor_1@0|1|Dm Armor 1|projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0
+projecte:item.pe_dm_armor_2@0|1|Dm Armor 2|projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0
+projecte:item.pe_dm_armor_3@0|1|Dm Armor 3|projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;-;-;-
+projecte:item.pe_dm_axe@0|1|Dm Axe|projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;#gemDiamond;-;-;#gemDiamond;-
+projecte:item.pe_dm_hammer@0|1|Dm Hammer|projecte:item.pe_matter@0;#gemDiamond;projecte:item.pe_matter@0;-;#gemDiamond;-;-;#gemDiamond;-
+projecte:item.pe_dm_hoe@0|1|Dm Hoe|projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;-;#gemDiamond;-;-;#gemDiamond;-
+projecte:item.pe_dm_pick@0|1|Dm Pick|projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;#gemDiamond;-;-;#gemDiamond;-
+projecte:item.pe_dm_shears@0|1|Dm Shears|-;projecte:item.pe_matter@0;-;#gemDiamond;-;-;-;-;-
+projecte:item.pe_dm_shovel@0|1|Dm Shovel|projecte:item.pe_matter@0;-;-;#gemDiamond;-;-;#gemDiamond;-;-
+projecte:item.pe_dm_sword@0|1|Dm Sword|projecte:item.pe_matter@0;-;-;projecte:item.pe_matter@0;-;-;#gemDiamond;-;-
+projecte:item.pe_evertide_amulet@0|1|Evertide Amulet|minecraft:water_bucket@0;minecraft:water_bucket@0;minecraft:water_bucket@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;minecraft:water_bucket@0;minecraft:water_bucket@0;minecraft:water_bucket@0
+projecte:item.pe_fuel@0|1|Fuel 0|projecte:item.pe_philosophers_stone@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;minecraft:coal@0;-;-;-;-
+projecte:item.pe_fuel@0|4|Mobius Fuel To Alchemical Coal|projecte:item.pe_philosophers_stone@0;projecte:item.pe_fuel@1;-;-;-;-;-;-;-
+projecte:item.pe_fuel@0|9|Alchemical Coal Block Deconstruct|projecte:fuel_block@0;-;-;-;-;-;-;-;-
+projecte:item.pe_fuel@1|1|Fuel 1|projecte:item.pe_philosophers_stone@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;projecte:item.pe_fuel@0;-;-;-;-
+projecte:item.pe_fuel@1|4|Aeternalis Fuel To Mobius Fuel|projecte:item.pe_philosophers_stone@0;projecte:item.pe_fuel@2;-;-;-;-;-;-;-
+projecte:item.pe_fuel@1|9|Mobius Fuel Block Deconstruct|projecte:fuel_block@1;-;-;-;-;-;-;-;-
+projecte:item.pe_fuel@2|1|Fuel 2|projecte:item.pe_philosophers_stone@0;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;-;-;-;-
+projecte:item.pe_fuel@2|9|Aeternalis Fuel Block Deconstruct|projecte:fuel_block@2;-;-;-;-;-;-;-;-
+projecte:item.pe_gem_armor_0@0|1|Gem Armor 0|projecte:item.pe_rm_armor_0@0;projecte:item.pe_klein_star@5;projecte:item.pe_swrg@0;projecte:item.pe_swrg@0;-;-;-;-;-
+projecte:item.pe_gem_armor_1@0|1|Gem Armor 1|projecte:item.pe_rm_armor_1@0;projecte:item.pe_klein_star@5;projecte:item.pe_black_hole@0;projecte:item.pe_time_watch@0;-;-;-;-;-
+projecte:item.pe_gem_armor_2@0|1|Gem Armor 2|projecte:item.pe_rm_armor_2@0;projecte:item.pe_klein_star@5;projecte:item.pe_volcanite_amulet@0;projecte:item.pe_body_stone@0;-;-;-;-;-
+projecte:item.pe_gem_armor_3@0|1|Gem Armor 3|projecte:item.pe_rm_armor_3@0;projecte:item.pe_klein_star@5;projecte:item.pe_evertide_amulet@0;projecte:item.pe_soul_stone@0;-;-;-;-;-
+projecte:item.pe_gem_density@0|1|Gem Density|#gemDiamond;#obsidian;#gemDiamond;projecte:item.pe_matter@0;#gemDiamond;projecte:item.pe_matter@0;#gemDiamond;#obsidian;#gemDiamond
+projecte:item.pe_harvest_god@0|1|Harvest God 0|#treeSapling;minecraft:red_flower@0;#treeSapling;projecte:item.pe_matter@0;projecte:item.pe_ring_iron_band@0;projecte:item.pe_matter@0;#treeSapling;minecraft:red_flower@0;#treeSapling
+projecte:item.pe_hyperkinetic_lens@0|1|Hyperkinetic Lens|#gemDiamond;#gemDiamond;#gemDiamond;projecte:item.pe_matter@0;projecte:nova_catalyst@0;projecte:item.pe_matter@0;#gemDiamond;#gemDiamond;#gemDiamond
+projecte:item.pe_ignition@0|1|Ignition 0|minecraft:flint_and_steel@*;projecte:item.pe_fuel@1;minecraft:flint_and_steel@*;projecte:item.pe_matter@0;projecte:item.pe_ring_iron_band@0;projecte:item.pe_matter@0;minecraft:flint_and_steel@*;projecte:item.pe_fuel@1;minecraft:flint_and_steel@*
+projecte:item.pe_klein_star@0|1|Klein Star 0|projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;#gemDiamond;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1;projecte:item.pe_fuel@1
+projecte:item.pe_life_stone@0|1|Life Stone 0|projecte:item.pe_body_stone@0;projecte:item.pe_soul_stone@0;-;-;-;-;-;-;-
+projecte:item.pe_matter@0|1|Matter 0|projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;#blockDiamond;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2
+projecte:item.pe_matter@0|4|Dm Block Deconstruct|projecte:matter_block@0;-;-;-;-;-;-;-;-
+projecte:item.pe_matter@1|1|Matter 1 Alt|projecte:item.pe_fuel@2;projecte:item.pe_matter@0;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_matter@0;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_matter@0;projecte:item.pe_fuel@2
+projecte:item.pe_matter@1|1|Matter 1|projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2;projecte:item.pe_fuel@2
+projecte:item.pe_matter@1|4|Rm Block Deconstruct|projecte:matter_block@1;-;-;-;-;-;-;-;-
+projecte:item.pe_mercurial_eye@0|1|Mercurial Eye|#obsidian;minecraft:brick_block@0;#obsidian;minecraft:brick_block@0;projecte:item.pe_matter@1;minecraft:brick_block@0;minecraft:brick_block@0;#gemDiamond;minecraft:brick_block@0
+projecte:item.pe_mind_stone@0|1|Mind Stone 0|minecraft:book@0;minecraft:book@0;minecraft:book@0;projecte:item.pe_matter@1;#gemLapis;projecte:item.pe_matter@1;minecraft:book@0;minecraft:book@0;minecraft:book@0
+projecte:item.pe_philosophers_stone@0|1|Philosophers Stone Alt|#dustGlowstone;#dustRedstone;#dustGlowstone;#dustRedstone;#gemDiamond;#dustRedstone;#dustGlowstone;#dustRedstone;#dustGlowstone
+projecte:item.pe_philosophers_stone@0|1|Philosophers Stone|#dustRedstone;#dustGlowstone;#dustRedstone;#dustGlowstone;#gemDiamond;#dustGlowstone;#dustRedstone;#dustGlowstone;#dustRedstone
+projecte:item.pe_repair_talisman@0|1|Repair Talisman|projecte:item.pe_covalence_dust@0;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@2;#string;#paper;#string;projecte:item.pe_covalence_dust@2;projecte:item.pe_covalence_dust@1;projecte:item.pe_covalence_dust@0
+projecte:item.pe_ring_iron_band@0|1|Ring Iron Band Alt|#ingotIron;#ingotIron;#ingotIron;#ingotIron;minecraft:lava_bucket@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron
+projecte:item.pe_ring_iron_band@0|1|Ring Iron Band|#ingotIron;#ingotIron;#ingotIron;#ingotIron;projecte:item.pe_volcanite_amulet@0;#ingotIron;#ingotIron;#ingotIron;#ingotIron
+projecte:item.pe_rm_armor_0@0|1|Rm Armor 0|projecte:item.pe_matter@1;projecte:item.pe_dm_armor_0@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;projecte:item.pe_matter@1;-;-;-
+projecte:item.pe_rm_armor_1@0|1|Rm Armor 1|projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_dm_armor_1@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;projecte:item.pe_matter@1
+projecte:item.pe_rm_armor_2@0|1|Rm Armor 2|projecte:item.pe_matter@1;projecte:item.pe_dm_armor_2@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1
+projecte:item.pe_rm_armor_3@0|1|Rm Armor 3|projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_dm_armor_3@0;projecte:item.pe_matter@1;-;-;-
+projecte:item.pe_rm_axe@0|1|Rm Axe|projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;projecte:item.pe_matter@1;projecte:item.pe_dm_axe@0;-;-;projecte:item.pe_matter@0;-
+projecte:item.pe_rm_hammer@0|1|Rm Hammer|projecte:item.pe_matter@1;projecte:item.pe_matter@0;projecte:item.pe_matter@1;-;projecte:item.pe_dm_hammer@0;-;-;projecte:item.pe_matter@0;-
+projecte:item.pe_rm_hoe@0|1|Rm Hoe|projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;-;projecte:item.pe_dm_hoe@0;-;-;projecte:item.pe_matter@0;-
+projecte:item.pe_rm_katar@0|1|Rm Katar|projecte:item.pe_rm_shears@0;projecte:item.pe_rm_axe@0;projecte:item.pe_rm_sword@0;projecte:item.pe_rm_hoe@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1
+projecte:item.pe_rm_morning_star@0|1|Rm Morning Star|projecte:item.pe_rm_hammer@0;projecte:item.pe_rm_pick@0;projecte:item.pe_rm_shovel@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1
+projecte:item.pe_rm_pick@0|1|Rm Pick|projecte:item.pe_matter@1;projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;projecte:item.pe_dm_pick@0;-;-;projecte:item.pe_matter@0;-
+projecte:item.pe_rm_shears@0|1|Rm Shears|-;projecte:item.pe_matter@1;-;projecte:item.pe_dm_shears@0;-;-;-;-;-
+projecte:item.pe_rm_shovel@0|1|Rm Shovel|projecte:item.pe_matter@1;-;-;projecte:item.pe_dm_shovel@0;-;-;projecte:item.pe_matter@0;-;-
+projecte:item.pe_rm_sword@0|1|Rm Sword|projecte:item.pe_matter@1;-;-;projecte:item.pe_matter@1;-;-;projecte:item.pe_dm_sword@0;-;-
+projecte:item.pe_soul_stone@0|1|Soul Stone 0|#dustGlowstone;#dustGlowstone;#dustGlowstone;projecte:item.pe_matter@1;#gemLapis;projecte:item.pe_matter@1;#dustGlowstone;#dustGlowstone;#dustGlowstone
+projecte:item.pe_swrg@0|1|Swrg|projecte:item.pe_matter@0;#feather;projecte:item.pe_matter@0;#feather;projecte:item.pe_ring_iron_band@0;#feather;projecte:item.pe_matter@0;#feather;projecte:item.pe_matter@0
+projecte:item.pe_time_watch@0|1|Time Watch|projecte:item.pe_matter@0;#glowstone;projecte:item.pe_matter@0;#obsidian;minecraft:clock@0;#obsidian;projecte:item.pe_matter@0;#glowstone;projecte:item.pe_matter@0
+projecte:item.pe_transmutation_tablet@0|1|Transmutation Tablet|projecte:matter_block@0;#stone;projecte:matter_block@0;#stone;projecte:transmutation_table@0;#stone;projecte:matter_block@0;#stone;projecte:matter_block@0
+projecte:item.pe_void_ring@0|1|Void Ring|projecte:item.pe_black_hole@0;projecte:item.pe_gem_density@0;projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;-;-;-;-
+projecte:item.pe_volcanite_amulet@0|1|Volcanite Amulet|minecraft:lava_bucket@0;minecraft:lava_bucket@0;minecraft:lava_bucket@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;projecte:item.pe_matter@0;minecraft:lava_bucket@0;minecraft:lava_bucket@0;minecraft:lava_bucket@0
+projecte:item.pe_zero_ring@0|1|Zero Ring|minecraft:snow@0;minecraft:snowball@0;minecraft:snow@0;projecte:item.pe_matter@0;projecte:item.pe_ring_iron_band@0;projecte:item.pe_matter@0;minecraft:snow@0;minecraft:snowball@0;minecraft:snow@0
+projecte:matter_block@0|1|Matter Block 0|projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;projecte:item.pe_matter@0;projecte:item.pe_matter@0;-;-;-;-
+projecte:matter_block@1|1|Matter Block 1|projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;projecte:item.pe_matter@1;projecte:item.pe_matter@1;-;-;-;-
+projecte:nova_cataclysm@0|2|Nova Cataclysm|projecte:nova_catalyst@0;projecte:item.pe_fuel@2;-;-;-;-;-;-;-
+projecte:nova_catalyst@0|2|Nova Catalyst|minecraft:tnt@0;projecte:item.pe_fuel@1;-;-;-;-;-;-;-
+projecte:relay_mk1@0|1|Relay Mk1|#obsidian;#blockGlassColorless;#obsidian;#obsidian;#blockDiamond;#obsidian;#obsidian;#obsidian;#obsidian
+projecte:relay_mk2@0|1|Relay Mk2|#obsidian;projecte:item.pe_matter@0;#obsidian;#obsidian;projecte:relay_mk1@0;#obsidian;#obsidian;#obsidian;#obsidian
+projecte:relay_mk3@0|1|Relay Mk3|#obsidian;projecte:item.pe_matter@1;#obsidian;#obsidian;projecte:relay_mk2@0;#obsidian;#obsidian;#obsidian;#obsidian
+projecte:rm_furnace@0|1|Rm Furnace|-;projecte:matter_block@1;-;projecte:matter_block@1;projecte:dm_furnace@0;projecte:matter_block@1;-;-;-
+projecte:transmutation_table@0|1|Transmutation Table|#obsidian;#stone;#obsidian;#stone;projecte:item.pe_philosophers_stone@0;#stone;#obsidian;#stone;#obsidian

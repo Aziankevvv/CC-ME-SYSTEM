@@ -1,0 +1,211 @@
+TEKKIT STORAGE & CRAFT 1.1 - LP STOCK MODE
+Minecraft 1.12.2 / Tekkit SMP 1.0.5 / CC:Tweaked 1.89.2 / Plethora 1.2.3
+===============================================================
+
+WICHTIG
+Das System benutzt ausschliesslich normale Crafty Turtles zum Craften.
+Neu: optionaler LP-Request-Pipe-Eingang. LP soll NUR gelagerte Waren
+liefern. Dazu ist eine physische Logistics Firewall Pipe zwingend:
+Providing Allowed, Crafting Blocked, Sorting Allowed, Power Allowed
+(falls sichtbar), leerer Filter im Blocklist-Modus. Kein zweiter LP-Weg
+an der Firewall vorbei darf die alten LP-Crafting Pipes erreichen.
+Die LP-API erlaubt bei makeRequest(false) grundsätzlich Provide+Craft.
+Deshalb prüft die Software vor jeder Bestellung, dass getCraftableItems()
+leer ist und getItemAmount() mindestens der bestellten Menge entspricht.
+Wenn nicht, wird der Auftrag gestoppt. Firewall nicht entfernen.
+Keine LP-Crafting-Bestellung ohne diese Hardware-Sperre.
+Der direkte Lagerkisten-Modus aus 1.0 funktioniert weiterhin.
+Während eines Auftrags keine anderen Programme oder LP-Aufträge dieselben
+Kisten/Turtles verändern lassen. Benutze ein privates Wired-Modem-Netzwerk.
+
+1. WAS DU BRAUCHST
+- 1 Advanced Computer (Host, Hauptmenü)
+- 1 Advanced Monitor (empfohlen 4 breit x 3 hoch; auch ohne Monitor nutzbar)
+- 1 bis 16 normale Crafty Turtles (mehr sind konfigurierbar)
+- Wired Modem Block an jeder Turtle, an der Übergabe-Compartment, Ausgabekiste, am Host und am Monitor
+- Für LP-Modus: Request Logistics Pipe direkt rechts am Host, Firewall im LP-Zweig
+- Networking Cable zwischen allen Modems
+- 1 oder mehrere Lagerkisten, z.B. Crystal Chests / Diamond Compartments
+  (das können deine bereits vorhandenen LP-Provider-Lagerkisten sein)
+- 1 separate Ausgabekiste, KEIN LP-Provider / kein automatisch leerender Extractor
+- Genügend freien Lagerplatz für Zwischenprodukte. Turtles haben 16 Slots.
+
+Alle Geräte in einem privaten Kabelnetz: 
+                  [Advanced Monitor]
+                           |
+[LP-Lagerkisten] --- [Wired Netzwerk] --- [Host]
+                           |
+        [Crafty Turtle 1] ... [Crafty Turtle 16]
+                           |
+                     [Ausgabekiste]
+
+Jeden Modem Block so platzieren, dass die zugehörige Kiste/Turtle/Monitor/
+Computer direkt anliegt. Per Rechtsklick aktivieren; die Peripherals müssen
+am Computer sichtbar sein. NICHT die alten Casino-Netzwerke mit anschließen,
+wenn andere Personen dort direkten Zugriff haben. Turtles bleiben stehen,
+brauchen für das Craften weder Brennstoff noch EU/RF.
+
+2. DATEIEN
+Auf den Advanced Computer: storage.lua UND storage_recipes.db
+Auf jede Crafty Turtle: NUR storage.lua (identische Datei).
+Wenn die 1.0-Version bereits läuft, musst du nur die Host-Datei ersetzen.
+Das Worker-Protokoll bleibt 1.0, kein erneutes Einrichten der Turtles nötig.
+Die Windows-Dateien sind optional für zusätzliche Rezepte.
+Keine neue Mod-Installation, keine Server-OP erforderlich.
+
+3. INSTALLATION
+Host: 
+  id
+  peripherals
+  storage setup
+Wähle die Ausgabekiste, dann jede Lagerkiste. 0 beendet die Auswahl.
+Wähle Turtles einzeln, oder ALL für alle erkannten Turtles in DEINEM
+privaten Netzwerk. Bei Bedarf Computer-ID der Turtle eingeben (id in der
+Turtle). Wähle den Monitor oder 0. Die Einstellungen bleiben gespeichert.
+
+Wenn "Turtle not found" erscheint: erst "peripherals" am Host prüfen.
+Benötigte Funktionen: list, pushItems, size (Plethora).
+Falls nicht sichtbar, Modem auf der Turtle erneut aktivieren.
+Die 16 Turtles sollen unterschiedliche Computer-IDs haben.
+
+3b. LP REQUEST PIPE EINRICHTEN (optional, für Filipp)
+LP-Netzwerk -> Firewall (Crafting Blocked) -> Request Logistics Pipe.
+Host direkt links daneben; am Host heisst die Pipe "right".
+Direkt unter der Request Pipe: Diamond Compartment als Empfangslager.
+Die Compartment darf NICHT gleichzeitig LP Provider oder Extractor sein.
+Zweite separate Diamond Compartment als Ausgabe, Wired Modem Block.
+Weitere Modems an allen Turtles und am Monitor, mit Host verbinden.
+Bei storage setup als Lager nur Empfangs-Compartment auswählen.
+Als Ausgabe zweite Compartment wählen.
+Dann am HOST:
+  storage lpcheck right
+Die erste Zahl muss 0 sein (LP craftable), die Anzahl verfügbarer
+Itemtypen sollte >0 sein. Dieser Test liest nur, bestellt nichts.
+  storage lpsetup right
+Empfangs-Compartment auswählen und BLOCKED eingeben, wenn die Firewall
+tatsächlich korrekt eingebaut ist. Es wird dabei noch nichts bestellt.
+  storage plan minecraft:stick 64
+  storage craft minecraft:stick 64
+Teste zuerst 8 Holz im LP-Netz und keine Bretter/Sticks im Empfangslager,
+dann kontrolliere, ob 64 Sticks aus den 16 Turtles kommen.
+LP-Requests werden in Portionen von maximal 256 Items abgewickelt.
+Der Computer wartet auf die tatsächliche Ankunft in der Compartment.
+Maximal 120 Sekunden Wartezeit pro Portion. Bei Timeout NICHT erneut
+bestellen; erst die LP-Übermittlung prüfen. Es gibt eine persistente
+Sperre gespeicherter ausstehender Bestellungen. Wenn die Bestellung
+wirklich geliefert oder storniert ist, storage lpclear und CLEAR.
+storage lpoff schaltet auf den alten direkten Lager-Modus zurück.
+storage status zeigt die aktive Konfiguration.
+Falls die Methode nicht zugänglich ist, prüfe die LP Security Station
+(ComputerCraft Access) und die direkte Lage der Request Pipe.
+Die benannten LP-Provider-Kisten brauchen im Request-Modus keinen Modem
+Block. Zwischenprodukte liegen in der Eingangs-Compartment, Ergebnisse 
+in der Ausgabekiste. Die Eingangs-Compartment ist kein LP-Provider,
+sonst würde die gleiche Menge doppelt gezählt.
+Bei OreDictionary-Rezepten werden bekannte gelagerte Metadaten oder
+eingebaute Vanilla-Zuordnungen verwendet. Bei unbekannten Mod-Ore-Tags
+kann ein einmaliger Transfer eines passenden Items in die Compartment
+nötig sein oder ein exakt gelerntes Rezept.
+
+4. TURTLES STARTEN
+Auf jeder Turtle:
+  storage turtle HOST_ID
+HOST_ID durch die echte ID des Advanced Computers ersetzen.
+Das Programm muss auf jeder Turtle laufen. Kein Mouse/Monitor nötig.
+Optional als startup.lua auf jeder Turtle:
+  sleep(3)
+  shell.run("storage", "turtle", "HOST_ID")
+HOST_ID unbedingt ersetzen. Bestehendes startup.lua nicht blind überschreiben.
+
+5. HAUPTMENÜ
+Auf dem Host:
+  storage
+ALL = Lager und alle bekannten Rezepte (auch bei Bestand 0)
+STOCK = vorhandene Gegenstände
+CRAFT = bekannte Rezepte
+SEARCH = Suchtext am Computer eintippen
+Item anklicken, Menge mit +1/-1/+64/-64 einstellen.
+TAKE = vorhandene Gegenstände nehmen; fehlende Menge selbst craften, wenn möglich.
+MAKE = angegebene Menge neu craften, auch wenn sie bereits auf Lager ist.
+PLAN = nur berechnen, kein Transfer. REF = Bestand aktualisieren.
+PREV/NEXT = Seiten wechseln. Q am Computer beendet das Menü.
+Ausgabe: die konfigurierte separate Ausgabekiste.
+Zwischenprodukte bleiben im Lager, bis der nächste Schritt sie braucht.
+
+6. ERSTER SICHERER TEST
+Nimm nur billige Zutaten und zunächst 1-2 aktive Turtles.
+Lager: 8 Eichenholz (minecraft:log), Ausgabekiste leer.
+Host:
+  storage plan minecraft:stick 64
+  storage craft minecraft:stick 64
+Erwartung: 8 Holz -> 32 Bretter -> 64 Sticks.
+Die anderen Turtles müssen nicht gestartet sein; offline Worker werden
+beim Ping übersprungen (bei mindestens einem intakten Worker).
+Für grosse Jobs beliebig mehr Turtles einschalten. Ein Auftrag wird nur
+so weit aufgeteilt, wie tatsächlich mehrere Batches erforderlich sind.
+Alle Worker innerhalb einer Welle bekommen den Craft-Auftrag, dann werden
+die Ergebnisse kontrolliert und zurückgelesen.
+
+7. REZEPTE
+Die gelieferte Datenbank enthält 634 unterstützte 3x3-Rezepte aus den
+offiziellen Minecraft-1.12.2- und ausgewählten Tekkit-1.0.5-Modarchiven.
+Die Auswahl funktioniert unabhängig vom Lagerbestand.
+Modpack- oder Server-Rezeptänderungen können abweichen; echte Ergebnisse
+werden geprüft, aber ein falsches serverseitiges Rezept kann Zutaten
+verbrauchen. Teure unbekannte Rezepte zuerst mit Menge 1 testen.
+Nicht alle Mod-Rezepte stehen in JSON. IC2 Classic / Advanced Solars und
+andere programmatisch definierte Rezepte sind nicht vollständig enthalten.
+Verarbeitung wie Kompressor, Macerator, Schmelzen usw. kann die Turtle
+nicht ausführen. Deren Produkte müssen für diese Version bereits im
+Lager liegen. LP-Crafting bleibt durch Firewall und Sicherheitsprüfung gesperrt.
+
+OPTIONAL, MEHR REZEPTE (WINDOWS)
+- Entpacke das ZIP, lass die vorhandene storage_recipes.db dort.
+- Doppelklick Rezepte-Importieren.bat.
+- Gib den mods-Ordner deiner lokalen Tekkit-SMP-Installation an.
+- Für codebasierte Rezepte: In einer EIGENEN Singleplayer-Testwelt mit
+  Cheats /ct recipes eingeben (CraftTweaker). Die Datei crafttweaker.log
+  aus diesem Spielordner wird lokal verarbeitet; du musst nichts am
+  öffentlichen Server ändern. Nicht jedes Spezialrezept lässt sich parsen.
+- Die aktualisierte storage_recipes.db auf den Host kopieren.
+- Beim Import werden nur einfache 3x3-JSON- und CraftTweaker-Rezepte ohne
+  NBT oder Speziallogik übernommen. Es wird kein Java/Lua/Zenscript
+  aus den Mods ausgeführt. Neue Rezepte append-only; eine alte
+  benutzerdefinierte Variante kann abweichen. Teste sie mit Menge 1.
+
+Ein einzelnes fehlendes Rezept lernen:
+- Menü am Host beenden; ersten konfigurierten Worker laufen lassen.
+- In dessen Inventar echte Zutaten wie im 3x3-Raster mit genau einem Item
+  pro belegtem Slot platzieren:
+    1  2  3  [4 leer]
+    5  6  7  [8 leer]
+    9 10 11 [12 leer]
+    13-16 leer
+- Host: storage learn "NAME DES REZEPTS"
+- YES bestätigen. Craftet einmal wirklich; ein einziges eindeutiges
+  Resultat wird als Rezept in storage_learned.db gespeichert.
+- Fertiges Ergebnis verbleibt im Turtle-Inventar. Danach storage recover
+  (YES), um es ins Lager zu legen. Wieder storage starten.
+- NBT-Gegenstände und mehrdeutige Restprodukte werden nicht gespeichert.
+
+8. BEI FEHLERN
+Wenn Rohstoffe fehlen, wird vor dem Start des Auftrags abgebrochen.
+Bei vollem Lager / Server-Lag / getrenntem Worker: nichts blind neu starten.
+Items können in Turtles oder der Ausgabekiste verbleiben. 
+Nur wenn alle Worker definitiv stillstehen, "storage recover" ausführen,
+YES eingeben, und Inhalt kontrollieren. Danach erneut planen.
+Keine automatische Wiederholung eines Auftrags nach Timeout.
+
+9. TESTSTATUS
+Lua syntax geprüft; lokale Simulation mit 16 Turtles, echtem Katalog,
+rekursiver Herstellung von 4096 Sticks aus 512 Holz, fehlenden Zutaten,
+und separatem Ausgabelager. Kein Live-Test auf deinem Tekkit-SMP-Server.
+Auch ein LP-Modus wurde lokal simuliert: 512 Holz in zwei Stock-only Bestellungen, 4096 Sticks, 16 Turtles, Guard blockiert sichtbare LP-Crafting-Rezepte und Wiederholung offener Bestellungen. Kein Live-Test auf deinem Server.
+Die 16 Turtles werden nicht durchgehend angesprochen, nur bei Aufträgen.
+Nutzungsdauer hängt von Server-TPS, Netzwerk und Plethora-Limits ab.
+
+Quellen:
+https://plethora.madefor.cc/item-transfer.html
+https://github.com/cc-tweaked/CC-Tweaked/tree/v1.12.2-1.89.2
+https://www.technicpack.net/modpack/tekkit-smp/mods
+https://docs.blamejared.com/1.12/en/Vanilla/Commands/
