@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Catalog 2"
+local HOST_VERSION="1.2 Catalog 2 Item IDs"
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -671,6 +671,72 @@ local function monitor()
     local m=peripheral.wrap(cfg.monitor);if m then pcall(m.setTextScale,0.5);return m end
   end
 end
+-- Friendly mod labels; the registry namespace remains authoritative on the ID line.
+local modNames={
+  minecraft="Minecraft",ic2="IndustrialCraft 2",forestry="Forestry",
+  advancedsolars="Advanced Solars",industrialforegoing="Industrial Foregoing",
+  logisticspipes="Logistics Pipes",computercraft="CC:Tweaked",computronics="Computronics",
+  plethora="Plethora",projecte="ProjectE",ironchest="Iron Chests",irontanks="Iron Tanks",
+  galacticraftcore="Galacticraft",galacticraftplanets="Galacticraft Planets",
+  binniecore="Binnie Core",extrabees="Extra Bees",extratrees="Extra Trees",
+  botany="Botany",genetics="Genetics",chisel="Chisel",chiselsandbits="Chisels & Bits",
+  railcraft="Railcraft",thaumcraft="Thaumcraft",mystcraft="Mystcraft",
+  microblockcbe="Forge Microblocks",wrcbe="Wireless Redstone",
+  teslacorelib="Tesla Core Lib",modularforcefieldsystem="MFFS",
+  stevescarts="Steve's Carts",enderstorage="Ender Storage",energycontrol="Energy Control",
+  quark="Quark",akashictome="Akashic Tome",mocreatures="Mo' Creatures",
+  additionalpipes="Additional Pipes",translocators="Translocators",
+  graviSuit="GraviSuite",gravisuit="GraviSuite",zettaindustries="Zetta Industries",
+}
+local function modLabel(k)
+  local ns=k:match("^([^:]+):") or "unknown"
+  if ns:match("^buildcraft") then return "BuildCraft",ns end
+  if ns:match("^projectred%-") then return "ProjectRed",ns end
+  return modNames[ns] or ns,ns
+end
+local function itemRows(snap,filter,query,recipes,labels)
+  local all,base,counts,variantCounts={},{},{},{}
+  for k in pairs(recipes) do all[k]=true end
+  for k in pairs(snap.counts) do all[k]=true end
+  for k in pairs(snap.lpCounts) do all[k]=true end
+  for k in pairs(all) do
+    local label=snap.display[k] or snap.lpDisplay[k] or labels[k] or nameOf(k)
+    local mod,ns=modLabel(k)
+    local group=(mod.."|"..label):lower()
+    local meta=k:match("@(%d+)$") or "0";local variant=group.."@"..meta
+    base[k]={label=label,mod=mod,namespace=ns,group=group,meta=meta,variant=variant}
+    counts[group]=(counts[group] or 0)+1
+    variantCounts[variant]=(variantCounts[variant] or 0)+1
+  end
+  local q=query:lower();local words={}
+  for word in q:gmatch("%S+") do words[#words+1]=word end
+  local function matches(t)
+    t=t:lower()
+    for _,word in ipairs(words) do if not t:find(word,1,true) then return false end end
+    return true
+  end
+  local rows={}
+  for k,b in pairs(base) do
+    local count=(snap.counts[k] or 0)+(snap.lpCounts[k] or 0)
+    if (filter=="ALL" or filter=="STOCK" and count>0 or filter=="CRAFT" and recipes[k])
+       and matches(b.label.." "..b.mod.." "..k) then
+      local prefix=b.mod
+      local suffix=""
+      if counts[b.group]>1 then
+        prefix=b.mod.."@"..b.meta
+        if variantCounts[b.variant]>1 then suffix=" ("..(k:match("^[^:]+:(.-)@%d+$") or k)..")" end
+      end
+      rows[#rows+1]={k=k,label=b.label,mod=b.mod,namespace=b.namespace,count=count,
+        title="["..prefix.."] "..b.label..suffix}
+    end
+  end
+  table.sort(rows,function(a,b)
+    if a.label~=b.label then return a.label<b.label end
+    if a.mod~=b.mod then return a.mod<b.mod end
+    return a.k<b.k
+  end)
+  return rows
+end
 local function renderUI()
   local mon=monitor()
   local screens={{d=term.current(),touch=false}}
@@ -678,17 +744,7 @@ local function renderUI()
   local query="";local filter="ALL";local amount=1;local selected;local page=1;local message="Ready"
   local snap=snapshot(true);local rows={}
   local function update()
-    rows={}
-    local all={} for k in pairs(recipes) do all[k]=true end;for k in pairs(snap.counts) do all[k]=true end;for k in pairs(snap.lpCounts) do all[k]=true end
-    for k in pairs(all) do
-      local label=snap.display[k] or snap.lpDisplay[k] or labels[k] or nameOf(k)
-      local count=(snap.counts[k] or 0)+(snap.lpCounts[k] or 0)
-      if (filter=="ALL" or filter=="STOCK" and count>0 or filter=="CRAFT" and recipes[k])
-         and ((label.." "..k):lower():find(query:lower(),1,true) or query=="") then
-        rows[#rows+1]={k=k,label=label,count=count}
-      end
-    end
-    table.sort(rows,function(a,b) if a.label==b.label then return a.k<b.k end return a.label<b.label end)
+    rows=itemRows(snap,filter,query,recipes,labels)
     selected=math.min(selected or 1,math.max(1,#rows))
   end
   local function draw()
@@ -708,7 +764,7 @@ local function renderUI()
       bar(2,"RECIPES "..total.."  WORKERS "..#cfg.workers..(cfg.lp and "  LP STOCK" or ""),colors.lightGray,colors.black)
       local x=1;x=button(x,3," ALL ","all");x=button(x,3," STOCK ","stock");x=button(x,3," CRAFT ","craftfilter");x=button(x,3," SEARCH ","search")
       line(1,4,filter.." / "..(query~="" and query or "all items"),colors.cyan)
-      local per=math.max(1,h-10);local first=(page-1)*per+1
+      local per=math.max(1,h-11);local first=(page-1)*per+1
       -- Terminal and monitor may have different rows; each uses its own page size.
       s.per=per;s.first=first
       for i=1,per do
@@ -718,17 +774,48 @@ local function renderUI()
         local marker=recipes[r.k] and "+" or " "
         local ct=tostring(r.count)
         line(1,4+i,string.rep(" ",w),colors.white,bg)
-        line(1,4+i,marker.." "..r.label:sub(1,math.max(1,w-#ct-5)),colors.white,bg)
+        local text=r.title
+        if #text+#r.k+5<=w-#ct-4 then text=text.." ("..r.k..")" end
+        line(1,4+i,marker.." "..text:sub(1,math.max(1,w-#ct-5)),colors.white,bg)
         line(math.max(1,w-#ct+1),4+i,ct,r.count>0 and colors.lime or colors.lightGray,bg)
         btn[#btn+1]={x=1,x2=w,y=4+i,act="row:"..idx}
       end
       local row=rows[selected]
-      bar(h-5,row and (row.label.." ("..row.count..")") or "No items",colors.yellow,colors.black)
+      bar(h-6,row and ("ID: "..row.k) or "No item selected",colors.lightGray,colors.black)
+      btn[#btn+1]={x=1,x2=w,y=h-6,act="details"}
+      bar(h-5,row and (row.mod.." | "..row.label.." ("..row.count..")") or "No items",colors.yellow,colors.black)
       x=1;x=button(x,h-4," -1 ","minus");x=button(x,h-4," +1 ","plus");x=button(x,h-4," -64 ","minus64");x=button(x,h-4," +64 ","plus64");line(x,h-4,"QTY "..amount,colors.white)
       x=1;x=button(x,h-3," TAKE ","take");x=button(x,h-3," MAKE ","make");x=button(x,h-3," PLAN ","plan");x=button(x,h-3," REF ","refresh")
       x=1;x=button(x,h-2," PREV ","prev");x=button(x,h-2," NEXT ","next");line(x,h-2,"Page "..page.."  "..#rows.." items",colors.white)
-      bar(h-1,message,colors.yellow,colors.black);line(1,h,"Q exit | S search | arrows | Enter get",colors.lightGray)
+      bar(h-1,message,colors.yellow,colors.black);line(1,h,"Q exit | S search | I ID | Enter get",colors.lightGray)
       s.buttons=btn
+    end
+  end
+  local function showDetails(row)
+    if not row then return end
+    for _,s in ipairs(screens) do
+      local d=s.d;local w,h=d.getSize();local y=1
+      d.setBackgroundColor(colors.black);d.clear()
+      local function put(t,fg)
+        d.setTextColor(fg or colors.white)
+        -- Wrap even long registry names instead of truncating the identifier.
+        repeat
+          if y>=h then return end
+          d.setCursorPos(1,y);d.write(t:sub(1,w));t=t:sub(w+1);y=y+1
+        until #t==0
+      end
+      put("ITEM DETAILS",colors.yellow)
+      put(row.label,colors.white)
+      put("MOD: "..row.mod,colors.cyan)
+      put("ID: "..row.k,colors.white)
+      local id,meta=row.k:match("^(.-)@(%d+)$")
+      if id then put("Registry: "..id,colors.lightGray);put("Metadata: "..meta,colors.lightGray) end
+      put("In stock: "..row.count,colors.lime)
+      d.setTextColor(colors.cyan);d.setCursorPos(1,h);d.write(("Click or press a key to return"):sub(1,w))
+    end
+    while true do
+      local e=os.pullEvent()
+      if e=="key" or e=="mouse_click" or e=="monitor_touch" then break end
     end
   end
   local function currentPer(s) return (s and s.per) or screens[#screens].per or 1 end
@@ -740,10 +827,11 @@ local function renderUI()
     if ev=="monitor_touch" and cfg.monitor==a then ss=screens[#screens];for _,z in ipairs(ss.buttons) do if c==z.y and b>=z.x and b<=z.x2 then action=z.act;break end end
     elseif ev=="mouse_click" then ss=screens[1];for _,z in ipairs(ss.buttons) do if c==z.y and b>=z.x and b<=z.x2 then action=z.act;break end end
     elseif ev=="key" then
-      if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.enter then action="take" elseif a==keys.up then selected=math.max(1,selected-1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.down then selected=math.min(#rows,selected+1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.left then action="prev" elseif a==keys.right then action="next" end
+      if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.i then action="details" elseif a==keys.enter then action="take" elseif a==keys.up then selected=math.max(1,selected-1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.down then selected=math.min(#rows,selected+1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.left then action="prev" elseif a==keys.right then action="next" end
     elseif ev=="mouse_scroll" then action=a>0 and "next" or "prev";ss=screens[1] end
     if action then
       if action:find("^row:") then selected=tonumber(action:sub(5))
+      elseif action=="details" then showDetails(rows[selected])
       elseif action=="all" or action=="stock" or action=="craftfilter" then filter=action=="craftfilter" and "CRAFT" or action:upper();page=1;selected=1;update()
       elseif action=="search" then
         message="Type search at computer, Enter";draw();term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.setCursorPos(1,select(2,term.getSize()));term.clearLine();write("Search: ");query=read();page=1;selected=1;message="Ready";update()
@@ -802,6 +890,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,itemRows=itemRows,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
