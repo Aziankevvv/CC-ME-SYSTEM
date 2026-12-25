@@ -1,8 +1,8 @@
 -- Tekkit Storage / CC:Tweaked 1.89.2 + Plethora 1.2.3
--- Host 1.1: optional stock-only LP Request Pipe; worker protocol 1.0 unchanged.
+-- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
-local VERSION="1.0"
-local HOST_VERSION="1.1 LP"
+local VERSION="1.2"
+local HOST_VERSION="1.2 LP Native"
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -38,6 +38,14 @@ local function saveConfig(c)
   if fs.exists(CONF) then fs.move(CONF,CONF..".bak") end
   fs.move(CONF..".new",CONF)
 end
+local function turtleInventory()
+  local data={}
+  for i=1,16 do
+    local v=turtle.getItemDetail(i)
+    if v then data[i]={name=v.name,damage=v.damage or 0,count=turtle.getItemCount(i)} end
+  end
+  return data
+end
 local function worker()
   if not turtle or not turtle.craft then fail("Install a Crafting Table on this turtle.") end
   local host=tonumber(args[2])
@@ -49,7 +57,8 @@ local function worker()
     local from,msg=rednet.receive(PROTO)
     if from==host and type(msg)=="table" and type(msg.token)=="string" then
       if msg.token==lastToken and lastReply then rednet.send(host,lastReply,PROTO)
-      elseif msg.op=="ping" then rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION},PROTO)
+      elseif msg.op=="ping" or msg.op=="inventory" then
+        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,inventory=turtleInventory()},PROTO)
       elseif msg.op=="craft" then
         local ok,err=pcall(function()
           if not finite(msg.n) or msg.n>64 or type(msg.slots)~="table" then fail("Invalid batch") end
@@ -63,7 +72,7 @@ local function worker()
           turtle.select(16)
           local made,reason=turtle.craft(msg.n);if not made then fail(reason or "Craft failed") end
         end)
-        lastToken=msg.token;lastReply={token=msg.token,ok=ok,reason=ok and nil or tostring(err)}
+        lastToken=msg.token;lastReply={token=msg.token,ok=ok,reason=ok and nil or tostring(err),inventory=turtleInventory(),version=VERSION}
         rednet.send(host,lastReply,PROTO)
       end
     end
@@ -81,17 +90,16 @@ local function setup()
   local stores,workers,monitors={}, {},{}
   for _,n in ipairs(peripheral.getNames()) do
     local m=methods(n)
-    if m.list and m.pushItems and m.size then
-      if m.getID then workers[#workers+1]=n else stores[#stores+1]=n end
+    if n:match("^turtle[_:]") and m.getID then
+      workers[#workers+1]=n
+    elseif m.list and m.pushItems and m.pullItems and m.size then
+      stores[#stores+1]=n
     end
     if m.setTextScale and m.getSize then monitors[#monitors+1]=n end
   end
   table.sort(stores);table.sort(workers);table.sort(monitors)
   if #stores<2 then fail("Connect at least two inventory peripherals (storage and output).") end
-  if #workers==0 then
-    print("No turtle with getID detected. Select a turtle by its peripheral name.")
-    for i=#stores,1,-1 do if stores[i]:lower():find("turtle",1,true) then workers[#workers+1]=table.remove(stores,i) end end
-  end
+
   if #workers==0 then fail("Connect a Crafty Turtle with an activated Wired Modem Block.") end
   print("Only select your own dedicated inventories. LP mode is optional: storage lpsetup right.")
   local c={stores={},workers={}}
@@ -116,7 +124,7 @@ local function setup()
   end
   c.monitor=choose("Advanced Monitor (optional):",monitors,true)
   saveConfig(c)
-  print("Saved. Host ID: "..os.getComputerID())
+  print("Saved "..#c.workers.." turtle(s). Host ID: "..os.getComputerID())
   print("On EACH turtle: storage turtle "..os.getComputerID())
   print("Then on this computer: storage")
 end
@@ -433,14 +441,36 @@ local function onlineWorkers()
   local a={}
   for _,w in ipairs(cfg.workers) do
     if peripheral.isPresent(w.name) then
-      local ok,id=pcall(peripheral.call,w.name,"getID");if not ok or id==w.id then
-        local slots=ilist(w.name)
-        if not next(slots) then a[#a+1]=w end
-      end
+      local ok,id=pcall(peripheral.call,w.name,"getID")
+      if ok and id==w.id then a[#a+1]=w end
     end
   end
-  if #a==0 then fail("No empty connected Crafting Turtle. Check or recover existing contents.") end
-  return a
+  if #a==0 then fail("No configured connected Crafting Turtle. Run storage setup after hardware changes.") end
+  local pings={}
+  for _,t in ipairs(a) do pings[#pings+1]={worker=t,msg={op="ping"}} end
+  local replies=sendJobs(pings,true);local ready={}
+  for _,t in ipairs(a) do
+    local r=replies[t.id]
+    if r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]=t end
+  end
+  if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
+  return ready
+end
+local function workerInventory(w)
+  local r=sendJobs({{worker=w,msg={op="inventory"}}})[w.id]
+  if not r or not r.ok or r.version~=VERSION or type(r.inventory)~="table" then fail("Worker inventory unavailable on "..w.id) end
+  return r.inventory
+end
+local function workerWave(w)
+  local jobs={}
+  for _,t in ipairs(w) do jobs[#jobs+1]={worker=t,msg={op="inventory"}} end
+  local response=sendJobs(jobs);local inv={}
+  for _,t in ipairs(w) do
+    local r=response[t.id]
+    if not r or not r.ok or r.version~=VERSION or type(r.inventory)~="table" then fail("Worker inventory unavailable on "..t.id) end
+    inv[t.id]=r.inventory
+  end
+  return inv
 end
 -- Direct Plethora item transfer between the receiving compartment and workers.
 local function moveKey(k,n,destination,toSlot,locations)
@@ -473,14 +503,19 @@ local function moveKey(k,n,destination,toSlot,locations)
   end
   return moved
 end
-local function drain(w)
-  for slot,it in pairs(ilist(w.name)) do
+local function drain(w,items,skipVerify)
+  items=items or workerInventory(w)
+  for slot,it in pairs(items) do
     local left=it.count
     for _,ch in ipairs(cfg.stores) do
-      if left>0 then local n=call(w.name,"pushItems",ch,slot,left);left=left-(tonumber(n) or 0) end
+      if left>0 then
+        local n=call(ch,"pullItems",w.name,slot,left)
+        left=left-(tonumber(n) or 0)
+      end
     end
-    if left>0 then fail("Storage full. Items remain safely in Turtle "..w.id) end
+    if left>0 then fail("Cannot pull all items from Turtle "..w.id..". Items remain in turtle. Check transfer paths and free space.") end
   end
+  if not skipVerify and next(workerInventory(w)) then fail("Turtle not empty after collection: "..w.id) end
 end
 local stackable={
  ["minecraft:stick@0"]=64,["minecraft:crafting_table@0"]=64,["minecraft:chest@0"]=64,
@@ -501,26 +536,29 @@ local function runOp(op,workers,progress)
     cap=math.max(1,cap)
     local jobs={}
     local prepared={}
+    local initial=workerWave(workers)
     local ok,err=pcall(function()
       -- Spread even a small batch across only the number of workers necessary.
       for _,w in ipairs(workers) do
         if rounds<=0 then break end
         local n=math.min(cap,rounds);rounds=rounds-n
-        if next(ilist(w.name)) then fail("Turtle "..w.id.." is not empty") end
+        if next(initial[w.id]) then fail("Turtle "..w.id.." is not empty") end
         local slots={};prepared[#prepared+1]=w
         for i,k in pairs(op.grid) do
           local sl=GRID[i]
           if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
           slots[sl]=k
         end
-        -- Verify all ingredients and their exact slots before issuing the command.
-        local actual=ilist(w.name)
+        jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count}
+      end
+      local loaded=workerWave(prepared)
+      for _,j in ipairs(jobs) do
+        local actual=loaded[j.worker.id];local slots=j.msg.slots;local n=j.msg.n
         for i=1,16 do
           if slots[i] then
-            if not plain(actual[i]) or key(actual[i])~=slots[i] or actual[i].count~=n then fail("Wrong ingredient loaded in Turtle "..w.id) end
-          elseif actual[i] then fail("Unexpected extra item in Turtle "..w.id) end
+            if not actual[i] or key(actual[i])~=slots[i] or actual[i].count~=n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
+          elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
         end
-        jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count}
       end
     end)
     if not ok then
@@ -532,12 +570,15 @@ local function runOp(op,workers,progress)
     local replies=sendJobs(jobs)
     local wrong
     for _,j in ipairs(jobs) do
-      local amount=0
-      for _,it in pairs(ilist(j.worker.name)) do if plain(it) and key(it)==op.out then amount=amount+it.count end end
       local r=replies[j.worker.id]
+      if not r or type(r.inventory)~="table" then fail("Missing worker result. Stop and inspect turtle "..j.worker.id) end
+      local amount=0
+      for _,it in pairs(r.inventory) do if key(it)==op.out then amount=amount+it.count end end
       if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
-      drain(j.worker)
+      drain(j.worker,r.inventory,true)
     end
+    local finished=workerWave(prepared)
+    for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
     if wrong then fail(wrong..". Actual results returned to storage.") end
   end
 end
@@ -554,13 +595,7 @@ local function execute(k,n,force,progress,preview)
   if cfg.lp and fs.exists(LP_PENDING) then fail("Outstanding LP request: check delivery and use storage lpclear only after resolved.") end
   local w={}
   if sum>0 then
-    w=onlineWorkers()
-    local pings={};for _,t in ipairs(w) do pings[#pings+1]={worker=t,msg={op="ping"}} end
-    local replies=sendJobs(pings,true)
-    local ready={}
-    for _,t in ipairs(w) do if replies[t.id] and replies[t.id].ok and replies[t.id].version==VERSION then ready[#ready+1]=t end end
-    if #ready==0 then fail("No workers responded. Start storage turtle HOST_ID on each turtle.") end
-    w=ready;progress(#w.." turtles ready")
+    w=onlineWorkers();progress(#w.." turtles ready")
   end
   for i,op in ipairs(plan) do
     progress("Stage "..i.."/"..#plan)
@@ -576,7 +611,7 @@ local function learn(label)
   if label=="" or label:find("[|;\r\n]") or #label>72 then fail("Use a short recipe label without | or ;") end
   local w=cfg.workers[1];if not w then fail("No worker") end
   print("Learning on Turtle "..w.id..". Put ONE item into each correct grid slot.")
-  local inv=ilist(w.name);local cells,slots={},{}
+  local inv=workerInventory(w);local cells,slots={},{}
   for i,sl in ipairs(GRID) do
     local it=inv[sl]
     if it then if not plain(it) or it.count~=1 then fail("Use one plain ingredient per slot") end;cells[i]=key(it);slots[sl]=cells[i] else cells[i]="-" end
@@ -587,7 +622,7 @@ local function learn(label)
   local res=sendJobs({{worker=w,msg={op="craft",n=1,slots=slots}}})[w.id]
   if not res.ok then fail(res.reason or "Craft failed") end
   local out,n
-  for _,it in pairs(ilist(w.name)) do
+  for _,it in pairs(res.inventory or workerInventory(w)) do
     if not plain(it) then fail("NBT output not supported; collect the result manually") end
     local k=key(it);if out and out~=k then fail("Multiple outputs; collect them manually; recipe not saved") end
     out=k;n=(n or 0)+it.count
@@ -711,6 +746,16 @@ local function main()
   elseif args[1]=="recover" then
     print("Only use after all workers are idle. Moves every item in configured turtles into selected storage.")
     write("Type YES: ");if read()=="YES" then for _,w in ipairs(cfg.workers) do drain(w) end;print("Recovered.") end;return
+  elseif args[1]=="workers" then
+    local jobs={}
+    for _,w in ipairs(cfg.workers) do if peripheral.isPresent(w.name) then jobs[#jobs+1]={worker=w,msg={op="inventory"}} end end
+    local replies=sendJobs(jobs,true)
+    for _,w in ipairs(cfg.workers) do
+      local r=replies[w.id];local st
+      if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready" end
+      print(w.name.." ID "..w.id.." : "..st)
+    end
+    return
   elseif args[1]=="status" then
     print("Host "..os.getComputerID().." / "..HOST_VERSION.."; "..total.." recipes")
     if cfg.lp then print("LP stock input "..cfg.lp.pipe.." -> "..cfg.lp.buffer) end
