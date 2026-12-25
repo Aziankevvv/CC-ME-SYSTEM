@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 LP Native"
+local HOST_VERSION="1.2 Catalog 2"
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -138,18 +138,53 @@ local function ilist(n)
 end
 local function loadDB()
   local r,labels={},{};local total=0
+  local function add(k,count,label,g)
+    if not (type(k)=="string" and k:match("^[%w_:%./%-]+@%d+$") and finite(count) and count<=64 and next(g)) then return false end
+    local rec={out=k,count=count,label=label,grid=g}
+    r[k]=r[k] or {};table.insert(r[k],1,rec);labels[k]=label;total=total+1
+    return true
+  end
   for _,path in ipairs({DB,EXTRA}) do
     if fs.exists(path) then
       local h=fs.open(path,"r")
-      while true do
-        local l=h.readLine();if not l then break end
-        local p=split(l,"|")
-        if #p==4 and p[1]:match("^[%w_:%./%-]+@%d+$") and finite(tonumber(p[2])) and tonumber(p[2])<=64 then
-          local slots=split(p[4],";")
-          if #slots==9 then
-            local g={} for i=1,9 do if slots[i]~="-" then g[i]=split(slots[i],",") end end
-            if next(g) then local rec={out=p[1],count=tonumber(p[2]),label=p[3],grid=g};r[p[1]]=r[p[1]] or {};table.insert(r[p[1]],1,rec);labels[p[1]]=p[3];total=total+1 end
+      local l=h.readLine()
+      if l=="!TKDB2" then
+        local keys,names,cells={},{},{}
+        local function num(s) return tonumber(s,36) end
+        local function invalid()
+          h.close();fail("Invalid compact recipe database: "..path)
+        end
+        while true do
+          l=h.readLine();if not l then break end
+          local p=split(l,"|")
+          if p[1]=="K" and #p==3 then
+            if not (p[2]:match("^[%w_:%./%-]+@[%d*]+$") or p[2]:match("^#[%w_.%-]+$")) then invalid() end
+            keys[#keys+1]=p[2];names[#keys]=p[3]
+          elseif p[1]=="C" and #p==2 then
+            local c={}
+            for _,id in ipairs(split(p[2],",")) do
+              local k=keys[num(id) or 0];if not k then invalid() end;c[#c+1]=k
+            end
+            if #c==0 then invalid() end
+            cells[#cells+1]=c
+          elseif p[1]=="R" and #p==4 then
+            local id=num(p[2]) or 0;local k=keys[id];local n=tonumber(p[3]);local g={}
+            local ss=split(p[4],",");if #ss~=9 then invalid() end
+            for i=1,9 do local v=num(ss[i]);if not v then invalid() end;if v~=0 then if not cells[v] then invalid() end;g[i]=cells[v] end end
+            if not add(k,n,names[id]~="" and names[id] or nameOf(k or ""),g) then invalid() end
+          else invalid() end
+        end
+      else
+        while l do
+          local p=split(l,"|")
+          if #p==4 then
+            local ss=split(p[4],";")
+            if #ss==9 then
+              local g={} for i=1,9 do if ss[i]~="-" then g[i]=split(ss[i],",") end end
+              add(p[1],tonumber(p[2]),p[3],g)
+            end
           end
+          l=h.readLine()
         end
       end
       h.close()
