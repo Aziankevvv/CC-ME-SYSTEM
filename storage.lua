@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Catalog 2 Item IDs"
+local HOST_VERSION="1.2 Catalog 2 Bulk Storage"
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -257,12 +257,15 @@ local function lpSetup(side)
   if fs.exists(LP_PENDING) then fail("Resolve the pending LP batch before changing settings.") end
   cfg.directStores=cfg.directStores or cfg.stores
   cfg.stores={b}
+  cfg.previousWorkBuffer=cfg.workBuffer
+  if cfg.workBuffer then cfg.workBuffer=b end
   cfg.lp={pipe=side,buffer=b,confirmed=true}
   saveConfig(cfg);print("LP stock-only source enabled. No request was sent.")
 end
 local function lpOff()
   if fs.exists(LP_PENDING) then fail("Resolve storage_lp_pending before switching LP mode.") end
   if cfg.directStores then cfg.stores=cfg.directStores;cfg.directStores=nil end
+  if cfg.previousWorkBuffer then cfg.workBuffer=cfg.previousWorkBuffer;cfg.previousWorkBuffer=nil end
   cfg.lp=nil;saveConfig(cfg);print("LP mode disabled. Direct storage restored.")
 end
 local function lpClear()
@@ -303,6 +306,86 @@ local function lpFetch(k,n,progress,id)
     until false
     fs.delete(LP_PENDING);n=n-amount
   end
+end
+-- Only auto-select the user's named storage types, never arbitrary machines.
+local function bulkStorageType(name)
+  local n=name:lower()
+  return n:find("ironchest",1,true) or n:find("crystal_chest",1,true)
+      or n:find("crystalchest",1,true) or n:find("black_hole",1,true)
+      or n:find("blackhole",1,true)
+end
+local function newStores(c)
+  local existing={[c.output]=true}
+  for _,n in ipairs(c.stores) do existing[n]=true end
+  local good,skipped={},{}
+  for _,name in ipairs(peripheral.getNames()) do
+    if not existing[name] and bulkStorageType(name) then
+      local m=methods(name)
+      if m.list and m.pushItems and m.size then
+        local ok,items=pcall(peripheral.call,name,"list")
+        if ok and type(items)=="table" then
+          local valid=true
+          if name:lower():find("controller",1,true) then
+            for _,item in pairs(items) do
+              local id=type(item)=="table" and item.name or ""
+              if id and (id:find("black_hole_unit",1,true) or id:find("black_hole_tank",1,true)) then
+                valid=false;break
+              end
+            end
+          end
+          if valid then good[#good+1]=name else skipped[#skipped+1]=name.." (lists containers, not contents)" end
+        else skipped[#skipped+1]=name.." (list failed)" end
+      else skipped[#skipped+1]=name.." (missing list/pushItems/size)" end
+    end
+  end
+  table.sort(good);table.sort(skipped)
+  return good,skipped
+end
+local function addStores(c)
+  if c.lp then fail("Run storage lpoff first. Direct stores cannot be added in LP mode.") end
+  if fs.exists(LP_PENDING) then fail("Resolve the pending LP request first.") end
+  local buffer=c.workBuffer or c.stores[1]
+  -- Reserve the original first input compartment for all crafted intermediates.
+  local m=methods(buffer)
+  if buffer==c.output or not (m.list and m.pushItems and m.pullItems) then fail("Original input buffer is not accessible; check storage setup.") end
+  local list,skipped=newStores(c)
+  print("Input/work buffer: "..buffer)
+  print("Output only: "..c.output)
+  print("Existing storage: "..#c.stores.." | New storage: "..#list)
+  for i,name in ipairs(list) do print(i..") "..name) end
+  for _,name in ipairs(skipped) do print("SKIP "..name) end
+  if #list==0 then print("No additional compatible storage found.");return end
+  print("Only add YOUR Crystal Chests and Black Hole inventories.")
+  write("Type ALL or numbers separated by spaces (CANCEL): ")
+  local input=read():upper():match("^%s*(.-)%s*$")
+  if input=="CANCEL" or input=="" then print("Cancelled.");return end
+  local chosen={}
+  if input=="ALL" then
+    for _,n in ipairs(list) do chosen[#chosen+1]=n end
+  else
+    local used={}
+    for token in input:gmatch("%S+") do
+      local i=tonumber(token)
+      if not i or i~=math.floor(i) or not list[i] then fail("Invalid selection. No storage changed.") end
+      if not used[i] then used[i]=true;chosen[#chosen+1]=list[i] end
+    end
+  end
+  if #chosen==0 then print("Cancelled.");return end
+  c.workBuffer=buffer
+  for _,name in ipairs(chosen) do c.stores[#c.stores+1]=name end
+  saveConfig(c)
+  print("Added "..#chosen.." storage inventories.")
+  print("Total "..#c.stores.." | Output unchanged | Workers "..#c.workers)
+  print("Run storage to view stock. Run addstores again for newly connected inventories.")
+end
+local function removeStore(c,name)
+  if c.lp then fail("Run storage lpoff first.") end
+  if not name or name=="" then fail("Usage: storage removestore PERIPHERAL_NAME") end
+  if name==(c.workBuffer or c.stores[1]) or name==c.output then fail("Input/output cannot be removed here.") end
+  for i,v in ipairs(c.stores) do
+    if v==name then table.remove(c.stores,i);saveConfig(c);print("Removed "..name.." from configuration. No items moved.");return end
+  end
+  fail("Storage not configured: "..name)
 end
 local cacheMeta={}
 local function snapshot(withLP)
@@ -542,7 +625,8 @@ local function drain(w,items,skipVerify)
   items=items or workerInventory(w)
   for slot,it in pairs(items) do
     local left=it.count
-    for _,ch in ipairs(cfg.stores) do
+    local destinations=cfg.workBuffer and {cfg.workBuffer} or cfg.stores
+    for _,ch in ipairs(destinations) do
       if left>0 then
         local n=call(ch,"pullItems",w.name,slot,left)
         left=left-(tonumber(n) or 0)
@@ -862,7 +946,9 @@ local function main()
   cfg=getConfig();wired()
   if args[1]=="lpsetup" then lpSetup(args[2] or "right");return
   elseif args[1]=="lpoff" then lpOff();return
-  elseif args[1]=="lpclear" then lpClear();return end
+  elseif args[1]=="lpclear" then lpClear();return
+  elseif args[1]=="addstores" then addStores(cfg);return
+  elseif args[1]=="removestore" then removeStore(cfg,args[2]);return end
   recipes,labels,total=loadDB()
   if total==0 then fail("Missing storage_recipes.db on host. Copy it next to storage.lua.") end
   if args[1]=="learn" then learn(table.concat(args," ",2));return
@@ -883,13 +969,16 @@ local function main()
     print("Host "..os.getComputerID().." / "..HOST_VERSION.."; "..total.." recipes")
     if cfg.lp then print("LP stock input "..cfg.lp.pipe.." -> "..cfg.lp.buffer) end
     for _,w in ipairs(cfg.workers) do print(w.id.." "..w.name.." "..(peripheral.isPresent(w.name) and "connected" or "missing")) end
-    print("Stores: "..table.concat(cfg.stores,", "));return
+    print("Storage inventories: "..#cfg.stores)
+    print("Input/work buffer: "..(cfg.workBuffer or cfg.stores[1]))
+    print("Output: "..cfg.output)
+    return
   elseif args[1]=="craft" or args[1]=="take" or args[1]=="plan" then
     local k=args[2] or "";if not k:find("@",1,true) then k=k.."@0" end
     print(execute(k,tonumber(args[3]) or 1,args[1]=="craft",status,args[1]=="plan"));return
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,itemRows=itemRows,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
