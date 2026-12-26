@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.4.1 Central Worker Update / 64 Workers"
+local HOST_VERSION="1.5 Maximum Craft Batches / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -1755,7 +1755,15 @@ local function turtleInventory()
   local data={}
   for i=1,16 do
     local v=turtle.getItemDetail(i)
-    if v then data[i]={name=v.name,damage=v.damage or 0,count=turtle.getItemCount(i)} end
+    if v then
+      local count=turtle.getItemCount(i)
+      local info={name=v.name,damage=v.damage or 0,count=count}
+      if type(turtle.getItemSpace)=="function" then
+        local ok,space=pcall(turtle.getItemSpace,i)
+        if ok and type(space)=="number" and space>=0 and count+space>=1 and count+space<=64 then info.maxCount=count+space end
+      end
+      data[i]=info
+    end
   end
   return data
 end
@@ -1771,16 +1779,16 @@ local function worker()
     if from==host and type(msg)=="table" and type(msg.token)=="string" then
       if msg.token==lastToken and lastReply then rednet.send(host,lastReply,PROTO)
       elseif msg.op=="ping" or msg.op=="inventory" then
-        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,counted=true,build=HOST_VERSION,inventory=turtleInventory()},PROTO)
+        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,counted=true,countedBatch=true,build=HOST_VERSION,inventory=turtleInventory()},PROTO)
       elseif msg.op=="craft" then
         local ok,err=pcall(function()
           if not finite(msg.n) or msg.n>64 or type(msg.slots)~="table" then fail("Invalid batch") end
-          if msg.amounts and (type(msg.amounts)~="table" or msg.n~=1) then fail("Invalid counted batch") end
+          if msg.amounts and type(msg.amounts)~="table" then fail("Invalid counted batch") end
           for i=1,16 do
             local item=turtle.getItemDetail(i); local wanted=msg.slots[i]
             if wanted then
               local qty=msg.amounts and msg.amounts[i] or msg.n
-              if not finite(qty) or qty>64 or not item or key(item)~=wanted or turtle.getItemCount(i)~=qty then fail("Unexpected ingredients in slot "..i) end
+              if not finite(qty) or qty>64 or qty%msg.n~=0 or not item or key(item)~=wanted or turtle.getItemCount(i)~=qty then fail("Unexpected ingredients in slot "..i) end
             elseif item then fail("Unexpected extra item in slot "..i) end
           end
           local valid,why=turtle.craft(0);if not valid then fail(why or "No valid recipe") end
@@ -2289,6 +2297,15 @@ local function removeStore(c,name)
   fail("Storage not configured: "..name)
 end
 local cacheMeta={}
+-- Actual Turtle slot capacity is authoritative when an external inventory
+-- omits maxCount or reports an artificially large virtual-storage capacity.
+local verifiedStackLimits={}
+local function rememberWorkerLimits(inv)
+  for _,it in pairs(inv or {}) do
+    local max=it.maxCount
+    if type(max)=="number" and max==math.floor(max) and max>=it.count and max>=1 and max<=64 then verifiedStackLimits[key(it)]=max end
+  end
+end
 local function snapshot(withLP,onlyStores)
   local counts,loc,tag,limits,disp={},{},{},{},{}
   for storeIndex,ch in ipairs(onlyStores or cfg.stores) do
@@ -2304,7 +2321,7 @@ local function snapshot(withLP,onlyStores)
             cacheMeta[k]={ores=meta.ores or {},max=meta.maxCount or 1,display=meta.displayName or nameOf(k)}
           else cacheMeta[k]={ores={},max=1,display=nameOf(k)} end
         end
-        local info=cacheMeta[k];limits[k]=info.max;disp[k]=info.display
+        local info=cacheMeta[k];limits[k]=verifiedStackLimits[k] or info.max;disp[k]=info.display
         if type(info.display)=="string" then observedNames[k]=info.display end
         for o,v in pairs(info.ores or {}) do
           local ore=type(o)=="number" and v or o
@@ -2571,7 +2588,7 @@ local function onlineWorkers()
   local replies=sendJobs(pings,true);local ready={}
   for _,t in ipairs(a) do
     local r=replies[t.id]
-    if #ready<MAX_WORKERS and r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]={name=t.name,id=t.id,counted=r.counted==true} end
+    if #ready<MAX_WORKERS and r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]={name=t.name,id=t.id,counted=r.counted==true,countedBatch=r.countedBatch==true} end
   end
   if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
   return ready
@@ -2809,6 +2826,7 @@ local function readInventoryJobs(jobs)
   if #missing>0 then
     for id,r in pairs(sendJobs(missing,true)) do response[id]=r end
   end
+  for _,r in pairs(response) do if r.ok and type(r.inventory)=="table" then rememberWorkerLimits(r.inventory) end end
   return response
 end
 local function workerInventory(w)
@@ -2907,16 +2925,29 @@ for i=0,5 do stackable["minecraft:planks@"..i]=64 end
 local function status(s) if s then print(s) end end
 -- A wave shares one real inventory snapshot, so no worker can reserve
 -- the same source stack twice. Keep all inventory moves serial and verified.
-local function batchCap(op,snap)
-  local cap=math.min(64, math.max(1,math.floor(7*(snap.limits[op.out] or stackable[op.out] or 1)/op.count)))
-  if counted(op) then return 1 end -- exact measured consumption, one special craft per worker
-  for _,k in pairs(op.grid) do cap=math.min(cap,snap.limits[k] or 1) end
+local function batchCap(op,snap,w)
+  local special=counted(op)
+  if special and (not w or not w.countedBatch) then return 1 end
+  local function limit(k)
+    local n=verifiedStackLimits[k] or snap.limits[k] or stackable[k] or 1
+    return math.max(1,math.min(64,math.floor(tonumber(n) or 1)))
+  end
+  local occupied=0;for _ in pairs(op.grid) do occupied=occupied+1 end
+  -- Reserve the recipe's occupied slots for possible container/remainder
+  -- items, rather than always reserving nine slots on a small-grid recipe.
+  local free=math.max(1,16-occupied)
+  -- Plasma Core's full 3x3 recipe was tested with exact consumption and
+  -- one result, no remaining original ingredients. All 16 slots are
+  -- available after that craft even if the output stack limit is unknown.
+  if op.out=="ic2:itemmisc@264" and op.count==1 and special then free=16 end
+  local cap=math.min(64,math.max(1,math.floor(free*limit(op.out)/op.count)))
+  for i,k in pairs(op.grid) do cap=math.min(cap,math.max(1,math.floor(limit(k)/slotQty(op,i)))) end
   return math.max(1,cap)
 end
 local function loadCraft(w,op,n,snap)
   local slots,amounts={},nil
   if counted(op) then
-    if not w.counted or n~=1 then fail("Counted recipe requires an updated worker") end
+    if not w.counted or (n>1 and not w.countedBatch) then fail("Counted batch requires an updated worker") end
     amounts={}
   end
   for i,k in pairs(op.grid) do
@@ -2927,6 +2958,7 @@ local function loadCraft(w,op,n,snap)
   return {op="craft",n=n,slots=slots,amounts=amounts}
 end
 local function checkResult(j,r)
+  rememberWorkerLimits(r.inventory)
   local amount=0
   local ingredientKeys={}
   if j.msg.amounts then for _,k in pairs(j.msg.slots) do ingredientKeys[k]=true end end
@@ -2937,6 +2969,31 @@ local function checkResult(j,r)
     elseif ingredientKeys[k] then leftover=true end
   end
   return amount,r.ok and amount==j.expected and not leftover,leftover
+end
+local function returnCraftRemainders(w,items,changed)
+  if not next(items) then return end
+  if not cfg.output or not peripheral.isPresent(cfg.output) then fail("Return/output inventory offline. Items remain safely in Turtle "..w.id) end
+  for slot,it in pairs(items) do
+    local left=it.count
+    while left>0 do
+      local got=tonumber(call(cfg.output,"pullItems",w.name,slot,left)) or 0
+      if got<=0 or got>left then fail("Return/output inventory full or unavailable: "..left.." item(s) remain in Turtle "..w.id..". Free output space before recovery.") end
+      left=left-got;if changed then changed[cfg.output]=true end
+    end
+  end
+end
+local function collectCraft(j,r,blocked,destinations,changed)
+  local amount,valid,leftover=checkResult(j,r)
+  local results,remainders={},{}
+  for slot,it in pairs(r.inventory) do
+    -- Only a verified target product enters reusable intermediate stock.
+    -- Failed/partial/uncertain result contents are visible at the output
+    -- for inspection, not automatically treated as a successful stage.
+    if valid and key(it)==j.out then results[slot]=it else remainders[slot]=it end
+  end
+  drain(j.worker,results,true,blocked,destinations,changed)
+  returnCraftRemainders(j.worker,remainders,nil)
+  return amount,valid,leftover
 end
 local function craftWave(assign,snap,progress,onMade,changed)
   local jobs,prepared,wave={}, {},{}
@@ -2963,7 +3020,7 @@ local function craftWave(assign,snap,progress,onMade,changed)
   end)
   if not ok then
     -- No worker has received a craft command yet.
-    for _,w in ipairs(prepared) do pcall(drain,w) end
+    for _,w in ipairs(prepared) do pcall(function()returnCraftRemainders(w,workerInventory(w),nil) end) end
     fail(tostring(err))
   end
   local types=0;for _ in pairs(active) do types=types+1 end
@@ -2974,16 +3031,16 @@ local function craftWave(assign,snap,progress,onMade,changed)
   for i,j in ipairs(jobs) do
     local r=replies[j.worker.id]
     if not r or type(r.inventory)~="table" then fail("Missing worker result. Stop and inspect turtle "..j.worker.id) end
-    local amount,valid,leftover=checkResult(j,r)
-    if leftover then fail("Counted recipe left original ingredients in Turtle "..j.worker.id..". Stop and inspect before recovery.") end
-    if not valid then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
-    drain(j.worker,r.inventory,true,blocked,destinations,changed)
-    if valid and onMade then onMade(j.index,amount) end
+    local collected,amount,valid,leftover=pcall(collectCraft,j,r,blocked,destinations,changed)
+    if not collected then wrong=wrong or tostring(amount)
+    elseif not valid then
+      wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)..(leftover and "; original ingredients remained" or "")..". Contents returned to output for inspection.")
+    elseif onMade then onMade(j.index,amount) end
     if i%4==0 and sleep then sleep(0) end
   end
   local finished=workerWave(prepared)
-  for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
-  if wrong then fail(wrong..". Actual results returned to storage.") end
+  for _,w in ipairs(prepared) do if next(finished[w.id]) then wrong=wrong or ("Turtle "..w.id.." still contains items; inspect output space.") end end
+  if wrong then fail(wrong) end
   progress(nil,{kind="active",count=0})
 end
 -- Load & verify groups independently. A dedicated receiver retains early
@@ -3111,7 +3168,7 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
       -- Only workers that were confirmed empty before loading, and never
       -- given a craft command, can be safely recovered.
       for _,w in pairs(prepared) do
-        pcall(function() local a=inventory({w});drain(w,a[w.id],true,nil,nil,changed) end)
+        pcall(function() local a=inventory({w});returnCraftRemainders(w,a[w.id],nil) end)
       end
     end
     local destinations,blocked=buffers(cfg),{}
@@ -3121,12 +3178,11 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
         if not j.request then fail("Uncertain craft send on "..j.worker.id..". Inspect turtle before recovery.") end
         local r=await(j.request)
         if type(r.inventory)~="table" or r.version~=VERSION then fail("Missing worker result on "..j.worker.id) end
-        local amount=0
-        for _,it in pairs(r.inventory) do if key(it)==j.out then amount=amount+it.count end end
-        if not r.ok or amount~=j.expected then errorText=errorText or ("Recipe/result mismatch on "..j.worker.id) end
         progress("Collecting verified results")
-        drain(j.worker,r.inventory,true,blocked,destinations,changed)
-        if r.ok and amount==j.expected and onMade then onMade(j.index,amount) end
+        local collected,amount,valid,leftover=pcall(collectCraft,j,r,blocked,destinations,changed)
+        if not collected then errorText=errorText or tostring(amount)
+        elseif not valid then errorText=errorText or ("Recipe/result mismatch on "..j.worker.id..". Contents returned to output for inspection.")
+        elseif onMade then onMade(j.index,amount) end
         completedWorkers[#completedWorkers+1]=j.worker
         if #completedWorkers%4==0 then sleep(0) end
       end
@@ -3146,12 +3202,14 @@ local function runOp(op,workers,progress,onMade)
   local rounds,made=op.rounds,0
   if counted(op) then
     local compatible={};for _,w in ipairs(workers) do if w.counted then compatible[#compatible+1]=w end end
+    table.sort(compatible,function(a,b) if a.countedBatch~=b.countedBatch then return a.countedBatch==true end;return a.id<b.id end)
     workers=compatible;if #workers==0 then fail("Update at least one Crafty Turtle for counted recipes.") end
   end
   while rounds>0 do
-    local snap=snapshot();local cap=batchCap(op,snap);local assign={}
-    for i=1,math.min(#workers,MAX_WORKERS,math.ceil(rounds/cap)) do
-      local n=math.min(rounds,cap);rounds=rounds-n
+    local snap=snapshot();local assign={}
+    for i=1,math.min(#workers,MAX_WORKERS) do
+      if rounds<=0 then break end
+      local n=math.min(rounds,batchCap(op,snap,workers[i]));rounds=rounds-n
       assign[#assign+1]={worker=workers[i],op=op,n=n,index=1}
     end
     craftWave(assign,snap,progress,function(_,amount) made=made+amount;if onMade then onMade(made) end end)
@@ -3199,7 +3257,12 @@ local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made
   local max=math.min(MAX_WORKERS,#workers)
   local function available(special)
     -- Prefer legacy workers for normal recipes; keep capable ones available.
-    if not special then for i,w in ipairs(workers) do if i<=max and not used[i] and not w.counted then return i,w end end end
+    if special then
+      for i,w in ipairs(workers) do if i<=max and not used[i] and w.countedBatch then return i,w end end
+    else
+      for i,w in ipairs(workers) do if i<=max and not used[i] and not w.counted then return i,w end end
+      for i,w in ipairs(workers) do if i<=max and not used[i] and not w.countedBatch then return i,w end end
+    end
     for i,w in ipairs(workers) do if i<=max and not used[i] and (not special or w.counted) then return i,w end end
   end
   for i,op in ipairs(plan) do
@@ -3223,10 +3286,9 @@ local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made
         for dep in pairs(deps[i]) do if not complete[dep] then ready=0;break end end
       end
       if ready>0 then
-        local cap=batchCap(op,snap)
         while ready>0 and remaining[i]>0 and #assign<max do
           local wi,w=available(counted(op));if not w then break end;used[wi]=true
-          local n=math.min(remaining[i],ready,cap)
+          local n=math.min(remaining[i],ready,batchCap(op,snap,w))
           remaining[i]=remaining[i]-n;ready=ready-n
           assign[#assign+1]={worker=w,op=op,n=n,index=i}
           active[i]=(active[i] or 0)+1
@@ -3527,7 +3589,7 @@ local HELP_GROUPS={
     {"storage take ITEM [QTY]","Withdraw existing stock and craft the missing amount."},
     {"storage craft ITEM [QTY]","Craft a fresh quantity; e.g. storage craft minecraft:stick 64."},
     {"storage plan ITEM [QTY]","Preview the stages without consuming items."},
-    {"COUNTED RECIPES","Stacked ingredients such as Plasma Core require an updated worker (+ counted). Older workers still run standard recipes."},
+    {"COUNTED RECIPES","Updated counted-batch workers use stack-aware batch sizes (up to 16 Plasma Cores each). Older counted workers make one at a time."},
     {"storage learn LABEL","Learn one manual 3x3 recipe on the first configured turtle. Requires YES."},
     {"ITEM@META","Use registry item ID; metadata defaults to 0. Example: ic2:itemmisc@53."},
     {"I / M","Open selected item details or full status message."},
@@ -4187,7 +4249,7 @@ local function main()
     for _,w in ipairs(cfg.workers) do
       local r=replies[w.id];local st
       if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready";ready=ready+1 end
-      print(w.name.." ID "..w.id.." : "..st..(r and r.counted and " + counted" or "")..(r and r.build and " / "..r.build or ""))
+      print(w.name.." ID "..w.id.." : "..st..(r and r.countedBatch and " + counted batches" or r and r.counted and " + counted" or "")..(r and r.build and " / "..r.build or ""))
     end
     print("Ready: "..ready.." / "..#cfg.workers.." configured; active cap "..MAX_WORKERS)
     return

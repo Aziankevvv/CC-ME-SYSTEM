@@ -2,7 +2,7 @@
 
 Ein ME-ähnliches Lagersystem mit Touchscreen, Suche, Lagerbestand, automatischer Rezeptplanung und bis zu 64 parallel arbeitenden Crafty Turtles. Für Minecraft 1.12.2, Tekkit SMP 1.0.5, CC:Tweaked 1.89.2 und Plethora 1.2.3 entwickelt.
 
-**Version 1.4.1**: Zentrales Worker-Update über einen gemeinsamen Floppy-Disk-Drive; 7.690 Rezeptvarianten für 6.135 unterschiedliche Items. Sonderrezepte mit mehreren Items pro Crafting-Slot (z. B. Plasma Core) werden unterstützt. Die Oberfläche im Spiel ist Englisch.
+**Version 1.5**: Maximale Batch-Groessen, automatische Rueckgabe von Crafting-Resten und zentrales Worker-Update über einen gemeinsamen Floppy-Disk-Drive; 7.690 Rezeptvarianten für 6.135 unterschiedliche Items. Sonderrezepte mit mehreren Items pro Crafting-Slot (z. B. Plasma Core) werden unterstützt. Die Oberfläche im Spiel ist Englisch.
 
 ## 1. Was du brauchst
 
@@ -72,14 +72,14 @@ Der Host steuert die Item-Transfers. Derselbe `storage.lua`-Code läuft auf alle
 
 ## 3. Alle bestehenden Turtles zentral aktualisieren (ohne 64 Turtles anzuklicken)
 
-> Wichtig: Erst den Host auf die neue Version bringen. Ein gewöhnliches Wired Modem kann zwar andere Computer neu starten, aber nicht deren lokale Dateien direkt überschreiben. Version 1.4.1 nutzt deshalb die normale **Disk-Startup-Funktion** von ComputerCraft. Das funktioniert auch mit den bisherigen 1.2-Workern, sofern das Server-Setup den gemeinsamen Disk-Startup zulässt. Ein einzelner Test ist vor dem ersten ALL-Update empfohlen.
+> Wichtig: Erst den Host auf die neue Version bringen. Ein gewöhnliches Wired Modem kann zwar andere Computer neu starten, aber nicht deren lokale Dateien direkt überschreiben. Version 1.5 nutzt deshalb die normale **Disk-Startup-Funktion** von ComputerCraft. Das funktioniert auch mit den bisherigen 1.2-Workern, sofern das Server-Setup den gemeinsamen Disk-Startup zulässt. Ein einzelner Test ist vor dem ersten ALL-Update empfohlen.
 
 ### A – Host aktualisieren
 
 1. Warte, bis kein Crafting-Job mehr läuft, und beende das Menü.
 2. Sichere die vorhandenen Programm- und Datenbankdateien auf deinem PC. Ersetze `storage.lua` auf dem Host durch die neue Datei. **storage_config**, **storage_learned.db** und die bisherige Worker-Startup-Datei nicht löschen.
-3. Falls du die 7.690-Rezepte-Datenbank aus Version 1.3 noch nicht installiert hast, ersetze auch `storage_recipes.db`. Sie hat sich bei Version 1.4 nicht geändert.
-4. Prüfe `storage status`: Die Version muss **1.4.1 Central Worker Update / 64 Workers** anzeigen.
+3. Falls du die 7.690-Rezepte-Datenbank aus Version 1.3 noch nicht installiert hast, ersetze auch `storage_recipes.db`. Sie hat sich bei Version 1.5 nicht geändert.
+4. Prüfe `storage status`: Die Version muss **1.5 Maximum Craft Batches / 64 Workers** anzeigen.
 
 Falls dein bisheriger Host-Code als `startup.lua` statt `storage.lua` gespeichert ist, ersetze genau diese Host-Datei; verwende in den Beispielen `startup` statt `storage`. Auf Turtles bleibt weiterhin die Worker-Datei `storage.lua`. Die Worker-Startup-Datei ist ein eigener, kleiner Starter.
 
@@ -108,7 +108,7 @@ storage updateworkers drive_17 6939
 
 Bestätige mit `YES`. Der Host komprimiert seinen aktuellen Programmcode auf die Floppy Disk, legt ein temporäres Startup-Programm nur für die gewählten Computer-IDs ab, startet die ausgewählte Turtle neu und prüft, ob sie den neuen Build meldet. Das alte Programm bleibt als lokale Sicherung erhalten. Die Host-Datei wird nicht an eine andere Turtle gesendet, die nicht ausgewählt wurde.
 
-Warte auf `Verified updated: 1 / 1`. Kontrolliere zusätzlich mit `storage workers`, dass diese Turtle `+ counted / 1.4.1 Central Worker Update / 64 Workers` meldet.
+Warte auf `Verified updated: 1 / 1`. Kontrolliere zusätzlich mit `storage workers`, dass diese Turtle `+ counted / 1.5 Maximum Craft Batches / 64 Workers` meldet.
 
 ### D – Alle 64 auf einmal aktualisieren
 
@@ -198,7 +198,7 @@ storage craft ic2:itemmisc@264 1
 storage plan advancedsolars:ultimatesolarpanel 1
 ```
 
-Plasma Core braucht 8 Magnet, 16 Advanced Alloy, 1 Plasma Cell. Die Sonderrezepte verwenden aktualisierte Worker und prüfen genaue Slotmengen. Normale Rezepte können weiterhin mit alten 1.2-Workern in Batches laufen. Die Datenbank enthält Standard-3×3-Rezepte aus dem tatsächlichen CraftTweaker-Export; NBT-, Maschinen- und andere nicht unterstützte Spezialrezepte sind nicht vollständig enthalten.
+Plasma Core braucht 8 Magnet, 16 Advanced Alloy, 1 Plasma Cell. Jeder aktualisierte 1.5-Worker kann bis zu 16 Plasma Cores pro Auftrag herstellen, wenn alle drei Zutaten entsprechend stackbar sind. Die Batch-Groesse wird bei jedem Rezept anhand der Zutatenslots, Stack-Limits und Ausgabemenge optimiert. Aeltere Counted-Worker machen weiterhin je einen. Uebrige Zutaten und Behaelter gehen in die konfigurierte Output-Kiste (bei Filipp _77), sofern sie Platz hat. Verifizierte Zwischenprodukte bleiben in den Puffern. Nicht verifizierte Ergebnisse werden nicht als ausgeliefert gezaehlt. Bei Timeout oder voller Ausgabe bleiben nicht sicher bewegte Items in der Turtle. Die Sonderrezepte verwenden aktualisierte Worker und prüfen genaue Slotmengen. Normale Rezepte können weiterhin mit alten 1.2-Workern in Batches laufen. Die Datenbank enthält Standard-3×3-Rezepte aus dem tatsächlichen CraftTweaker-Export; NBT-, Maschinen- und andere nicht unterstützte Spezialrezepte sind nicht vollständig enthalten.
 
 ## 6. Fehlerdiagnose / wichtige Befehle
 
