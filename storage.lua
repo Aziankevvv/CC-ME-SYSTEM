@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Parallel Production / 64 Workers"
+local HOST_VERSION="1.2 Fast Pipeline / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -2200,9 +2200,9 @@ local function removeStore(c,name)
   fail("Storage not configured: "..name)
 end
 local cacheMeta={}
-local function snapshot(withLP)
+local function snapshot(withLP,onlyStores)
   local counts,loc,tag,limits,disp={},{},{},{},{}
-  for storeIndex,ch in ipairs(cfg.stores) do
+  for storeIndex,ch in ipairs(onlyStores or cfg.stores) do
     if storeIndex%16==0 and sleep then sleep(0) end
     for slot,it in pairs(ilist(ch)) do
       if plain(it) and type(it.name)=="string" and type(it.count)=="number" and it.count>0 then
@@ -2531,7 +2531,7 @@ local function moveKey(k,n,destination,toSlot,locations,onMove)
   end
   return moved
 end
-local function drain(w,items,skipVerify,blocked,destinations)
+local function drain(w,items,skipVerify,blocked,destinations,changed)
   items=items or workerInventory(w)
   for slot,it in pairs(items) do
     local left=it.count
@@ -2545,6 +2545,7 @@ local function drain(w,items,skipVerify,blocked,destinations)
         if (not unavailable or not unavailable[ch]) and peripheral.isPresent(ch) then
           local n=tonumber(call(ch,"pullItems",w.name,slot,left)) or 0
           left=left-n
+          if changed and n>0 then changed[ch]=true end
           -- A zero transfer for this item is skipped during this drain wave.
           -- If necessary, retry all buffers once before reporting no space.
           if unavailable and n==0 then unavailable[ch]=true end
@@ -2555,7 +2556,7 @@ local function drain(w,items,skipVerify,blocked,destinations)
       for _,ch in ipairs(destinations) do
         if left>0 and unavailable[ch] and peripheral.isPresent(ch) then
           local n=tonumber(call(ch,"pullItems",w.name,slot,left)) or 0
-          left=left-n;if n>0 then unavailable[ch]=nil end
+          left=left-n;if n>0 then unavailable[ch]=nil;if changed then changed[ch]=true end end
         end
       end
     end
@@ -2580,7 +2581,7 @@ local function batchCap(op,snap)
   for _,k in pairs(op.grid) do cap=math.min(cap,snap.limits[k] or 1) end
   return math.max(1,cap)
 end
-local function craftWave(assign,snap,progress,onMade)
+local function craftWave(assign,snap,progress,onMade,changed)
   local jobs,prepared,wave={}, {},{}
   local active={}
   for _,a in ipairs(assign) do wave[#wave+1]=a.worker;active[a.index]=(active[a.index] or 0)+1 end
@@ -2624,7 +2625,7 @@ local function craftWave(assign,snap,progress,onMade)
     local amount=0
     for _,it in pairs(r.inventory) do if key(it)==j.out then amount=amount+it.count end end
     if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
-    drain(j.worker,r.inventory,true,blocked,destinations)
+    drain(j.worker,r.inventory,true,blocked,destinations,changed)
     if r.ok and amount==j.expected and onMade then onMade(j.index,amount) end
     if i%4==0 and sleep then sleep(0) end
   end
@@ -2632,6 +2633,142 @@ local function craftWave(assign,snap,progress,onMade)
   for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
   if wrong then fail(wrong..". Actual results returned to storage.") end
   progress(nil,{kind="active",count=0})
+end
+-- Load & verify groups independently. A dedicated receiver retains early
+-- craft replies even while the host is blocked in peripheral item transfers.
+-- No second recipe is sent to any turtle until the current wave is collected.
+local function craftPipelined(assign,snap,progress,onMade,changed)
+  local pending,started,prepared={}, {},{}
+  local requests,dispatchDone={},false
+  local inflight=0
+  local function updateActive()
+    progress(nil,{kind="active",count=inflight})
+  end
+  local function queue(w,msg,isCraft)
+    local t=token()
+    msg.token=t
+    local j={worker=w,msg=msg,deadline=os.clock()+60,isCraft=isCraft}
+    pending[t]=j;requests[#requests+1]=j
+    if isCraft then inflight=inflight+1;updateActive() end
+    -- Treat an error after sending as uncertain: never retry a craft.
+    if not rednet.send(w.id,msg,PROTO) then fail("No modem for turtle "..w.id) end
+    return j
+  end
+  local function await(j)
+    while not j.reply and not j.err do sleep(0.05) end
+    if j.err then fail(j.err) end
+    return j.reply
+  end
+  local function inventory(group)
+    local list,result={},{}
+    for _,w in ipairs(group) do list[#list+1]=queue(w,{op="inventory"},false) end
+    for _,j in ipairs(list) do
+      local r=await(j)
+      if not r.ok or r.version~=VERSION or type(r.inventory)~="table" then fail("Worker inventory unavailable on "..j.worker.id) end
+      result[j.worker.id]=r.inventory
+    end
+    return result
+  end
+  local function collect()
+    while not dispatchDone or next(pending) do
+      local from,r=rednet.receive(PROTO,0.2)
+      if from and type(r)=="table" then
+        local j=pending[r.token]
+        if j and j.worker.id==from then
+          pending[r.token]=nil;j.reply=r
+          if j.isCraft then inflight=inflight-1;updateActive() end
+        end
+      end
+      local now=os.clock()
+      for t,j in pairs(pending) do
+        if now>=j.deadline then
+          pending[t]=nil;j.err="Worker timeout on "..j.worker.id..". STOP: inspect turtle contents."
+          if j.isCraft then inflight=inflight-1;updateActive() end
+        end
+      end
+      -- Also yields in a mock or when there are continuous irrelevant packets.
+      if not from then sleep(0) end
+    end
+  end
+  local errorText
+  local function dispatch()
+    local ok,err=pcall(function()
+      local GROUP=8
+      for first=1,#assign,GROUP do
+        local last=math.min(#assign,first+GROUP-1)
+        local group,jobs={},{}
+        for i=first,last do group[#group+1]=assign[i].worker end
+        progress("Loading turtles "..first.."-"..last.." / "..#assign)
+        local before=inventory(group)
+        for i=first,last do
+          local a=assign[i];local w,op,n=a.worker,a.op,a.n
+          if next(before[w.id]) then fail("Turtle "..w.id.." is not empty") end
+          prepared[w.id]=w
+          local slots={}
+          for cell,k in pairs(op.grid) do
+            local sl=GRID[cell]
+            if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
+            slots[sl]=k
+          end
+          jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count,out=op.out,index=a.index}
+          if #jobs%4==0 then sleep(0) end
+        end
+        local loaded=inventory(group)
+        for _,j in ipairs(jobs) do
+          local actual=loaded[j.worker.id]
+          for i=1,16 do
+            local k=j.msg.slots[i]
+            if k then
+              if not actual[i] or key(actual[i])~=k or actual[i].count~=j.msg.n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
+            elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
+          end
+        end
+        for _,j in ipairs(jobs) do
+          -- Mark as possibly started before sending; never recover this
+          -- worker automatically if a craft reply is uncertain.
+          prepared[j.worker.id]=nil
+          started[#started+1]=j
+          j.request=queue(j.worker,j.msg,true)
+        end
+        progress("Crafting while loading next group ("..last.."/"..#assign.." dispatched)")
+        sleep(0)
+      end
+    end)
+    if not ok then
+      errorText=tostring(err)
+      -- Only workers that were confirmed empty before loading, and never
+      -- given a craft command, can be safely recovered.
+      for _,w in pairs(prepared) do
+        pcall(function() local a=inventory({w});drain(w,a[w.id],true,nil,nil,changed) end)
+      end
+    end
+    local destinations,blocked=buffers(cfg),{}
+    local completedWorkers={}
+    local collectOK,collectError=pcall(function()
+      for _,j in ipairs(started) do
+        if not j.request then fail("Uncertain craft send on "..j.worker.id..". Inspect turtle before recovery.") end
+        local r=await(j.request)
+        if type(r.inventory)~="table" or r.version~=VERSION then fail("Missing worker result on "..j.worker.id) end
+        local amount=0
+        for _,it in pairs(r.inventory) do if key(it)==j.out then amount=amount+it.count end end
+        if not r.ok or amount~=j.expected then errorText=errorText or ("Recipe/result mismatch on "..j.worker.id) end
+        progress("Collecting verified results")
+        drain(j.worker,r.inventory,true,blocked,destinations,changed)
+        if r.ok and amount==j.expected and onMade then onMade(j.index,amount) end
+        completedWorkers[#completedWorkers+1]=j.worker
+        if #completedWorkers%4==0 then sleep(0) end
+      end
+      if #completedWorkers>0 then
+        local final=inventory(completedWorkers)
+        for _,w in ipairs(completedWorkers) do if next(final[w.id]) then fail("Turtle "..w.id.." still contains items") end end
+      end
+    end)
+    if not collectOK then errorText=errorText or tostring(collectError) end
+    dispatchDone=true
+  end
+  parallel.waitForAll(collect,dispatch)
+  progress(nil,{kind="active",count=0})
+  if errorText then fail(errorText) end
 end
 local function runOp(op,workers,progress,onMade)
   local rounds,made=op.rounds,0
@@ -2717,20 +2854,74 @@ local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made
   end
   return assign,active
 end
+-- Refresh only chests touched by the previous wave or actually required
+-- for this wave. Cached slot positions are NEVER used for transfers until
+-- their source inventories were re-read. Missing stock triggers a full scan.
+local function mergeInventoryIndex(index,fresh,names)
+  local selected={};for _,n in ipairs(names) do selected[n]=true end
+  for k,locations in pairs(index.loc) do
+    local kept={}
+    for _,l in ipairs(locations) do if not selected[l.ch] then kept[#kept+1]=l end end
+    index.loc[k]=kept
+  end
+  for k,locations in pairs(fresh.loc) do
+    index.loc[k]=index.loc[k] or {}
+    for _,l in ipairs(locations) do index.loc[k][#index.loc[k]+1]=l end
+  end
+  for k,v in pairs(fresh.limits) do index.limits[k]=v end
+end
+local function refreshChanged(index,changed)
+  local names={}
+  for n in pairs(changed) do names[#names+1]=n end
+  if #names>0 then mergeInventoryIndex(index,snapshot(false,names),names) end
+end
+local function sourceNeed(assign)
+  local need={}
+  for _,a in ipairs(assign) do for _,k in pairs(a.op.grid) do need[k]=(need[k] or 0)+a.n end end
+  return need
+end
+local function waveSources(index,assign)
+  local need=sourceNeed(assign);local names,seen={},{}
+  for k,n in pairs(need) do
+    local covered=0
+    for _,l in ipairs(index.loc[k] or {}) do
+      if l.count>0 then
+        covered=covered+l.count
+        if not seen[l.ch] then names[#names+1]=l.ch;seen[l.ch]=true end
+        if covered>=n then break end
+      end
+    end
+  end
+  local fresh=snapshot(false,names)
+  for k,n in pairs(need) do
+    if (fresh.counts[k] or 0)<n then
+      local full=snapshot()
+      if (full.counts[k] or 0)<n then fail("Stock changed: missing "..(n-(full.counts[k] or 0)).." x "..nameOf(k)) end
+      for other,qty in pairs(need) do if (full.counts[other] or 0)<qty then fail("Stock changed: missing "..(qty-(full.counts[other] or 0)).." x "..nameOf(other)) end end
+      index.loc=full.loc;index.limits=full.limits
+      return full
+    end
+  end
+  mergeInventoryIndex(index,fresh,names)
+  return fresh
+end
 local function runParallelPlan(plan,initial,workers,progress)
   if #plan==0 then return end
   local deps,alloc=planDependencies(plan,initial.counts)
   local remaining,complete,made={}, {},{}
   for i,op in ipairs(plan) do remaining[i]=op.rounds;made[i]=0 end
   local finished=0
+  local index=initial;local changed={}
   while finished<#plan do
-    local snap=snapshot()
-    local assign,active=scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made)
+    refreshChanged(index,changed);changed={}
+    local assign,active=scheduleWave(plan,deps,remaining,complete,index,workers,alloc,made)
     if #assign==0 then fail("No ready recipe stage. Check dependencies and worker connections.") end
-    progress("Preparing "..#assign.." turtles for independent stages",{kind="schedule",stages=active,workers=#workers})
-    craftWave(assign,snap,progress,function(i,amount)
+    progress("Finding ingredients for "..#assign.." turtles",{kind="schedule",stages=active,workers=#workers})
+    local snap=waveSources(index,assign)
+    local perform=(parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
+    perform(assign,snap,progress,function(i,amount)
       made[i]=made[i]+amount;progress(nil,{kind="made",index=i,done=made[i]})
-    end)
+    end,changed)
     for i in pairs(active) do
       if remaining[i]==0 then
         assert(made[i]==plan[i].rounds*plan[i].count,"Stage output mismatch")
