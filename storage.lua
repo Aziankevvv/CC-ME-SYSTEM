@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.4 Central Worker Update / 64 Workers"
+local HOST_VERSION="1.4.1 Central Worker Update / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -2671,7 +2671,7 @@ end
 local ok,why=pcall(function()
   for i=1,16 do if turtle.getItemCount(i)>0 then error("Inventory not empty; update skipped") end end
   local dir=fs.getDir(shell.getRunningProgram())
-  local h=assert(fs.open(fs.combine(dir,"storage_update.payload"),"r"),"Update payload unavailable")
+  local h=assert(fs.open(fs.combine(dir,"storage_update.payload"),"rb"),"Update payload unavailable")
   local data=h.readAll();h.close()
   local source=packed and unpackData(data) or data
   if #source~=bytes or check(source)~=expected then error("Update checksum mismatch") end
@@ -2681,9 +2681,9 @@ local ok,why=pcall(function()
   if fs.exists(tmp) then error("Old update temp file exists; inspect it first") end
   if not fs.exists(dest) and fs.exists(backup) then fs.move(backup,dest) end
   if fs.getFreeSpace("/")<bytes then error("Not enough local storage") end
-  local w=assert(fs.open(tmp,"w"));w.write(source);w.close()
-  local verify=assert(fs.open(tmp,"r"));local saved=verify.readAll();verify.close()
-  if #saved~=bytes or check(saved)~=expected then fs.delete(tmp);error("Local write mismatch") end
+  local w=assert(fs.open(tmp,"wb"));for i=1,#source,8192 do w.write(source:sub(i,i+8191));sleep(0) end;w.close()
+  local verify=assert(fs.open(tmp,"rb"));local saved=verify.readAll();verify.close()
+  if not saved or #saved~=bytes or check(saved)~=expected then fs.delete(tmp);error("Local write mismatch") end
   if fs.exists(dest) then
     if fs.exists(backup) then fs.delete(backup) end
     fs.move(dest,backup)
@@ -2725,7 +2725,7 @@ function updater.run(cfg,drive,selection)
   selection=(selection or "ALL"):upper();local id=tonumber(selection)
   if selection~="ALL" and not id then fail("Use ALL or one worker computer ID.") end
   local running=shell.getRunningProgram()
-  local f=assert(fs.open(running,"r"));local source=f.readAll();f.close()
+  local f=assert(fs.open(running,"rb"));local source=f.readAll();f.close()
   if not source:find('Central Worker Update',1,true) and not source:find('local HOST_VERSION=',1,true) then fail("Run updateworkers from the new host program.") end
   local ready=onlineWorkers();local targets,ids={},{}
   for _,w in ipairs(ready) do
@@ -2752,9 +2752,11 @@ function updater.run(cfg,drive,selection)
   local created={}
   local function writeFile(p,data)
     created[#created+1]=p
-    local h=assert(fs.open(p,"w"));h.write(data);h.close()
-    local h2=assert(fs.open(p,"r"));local saved=h2.readAll();h2.close()
-    if saved~=data then fail("Update disk write verification failed") end
+    local h=assert(fs.open(p,"wb"))
+    for i=1,#data,8192 do h.write(data:sub(i,i+8191));sleep(0) end
+    h.close()
+    local h2=assert(fs.open(p,"rb"));local saved=h2.readAll();h2.close()
+    if saved~=data then fail("Update disk write verification failed: "..fs.getName(p).." ("..(saved and #saved or 0).."/"..#data.." bytes)") end
   end
   local done,failed=0,{}
   local ok,why=pcall(function()
