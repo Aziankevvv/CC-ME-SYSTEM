@@ -2,7 +2,8 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Control Center"
+local HOST_VERSION="1.2 Live Production"
+local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -1985,10 +1986,11 @@ end
 local function countIn(ch,k)
   local n=0;for _,it in pairs(ilist(ch)) do if plain(it) and key(it)==k then n=n+it.count end end;return n
 end
-local function lpFetch(k,n,progress,id)
+local function lpFetch(k,n,progress,id,onMade)
   if not cfg.lp or not cfg.lp.confirmed then fail("LP is not enabled.") end
   if fs.exists(LP_PENDING) then fail("Outstanding LP request. Check delivery; storage lpclear only after it is resolved.") end
   local p=lpPipe(cfg.lp.pipe)
+  local requested=n
   while n>0 do
     local amount=math.min(n,256)
     lpGuard(p)
@@ -2008,6 +2010,7 @@ local function lpFetch(k,n,progress,id)
     repeat
       received=math.max(0,countIn(cfg.lp.buffer,k)-base)
       progress("LP: "..nameOf(k).." "..math.min(received,amount).."/"..amount)
+      if onMade then onMade(requested-n+math.min(received,amount)) end
       if received>=amount then break end
       if os.clock()>=deadline then fail("LP delivery timed out. Pending saved; do not retry until resolved.") end
       sleep(0.25)
@@ -2086,10 +2089,110 @@ local function addStores(c)
   print("Total "..#c.stores.." | Output unchanged | Workers "..#c.workers)
   print("Run storage to view stock. Run addstores again for newly connected inventories.")
 end
+-- Store finished batches in explicitly selected, wired ordinary inventories.
+-- Never use Black Hole Units/controllers as arbitrary-output destinations:
+-- some accept or void only particular items.
+local function ordinaryBuffer(name)
+  local low=name:lower()
+  return low:find("ironchest",1,true) or low:find("crystal_chest",1,true)
+    or low:find("crystalchest",1,true) or low:find("binniecore:tile_machine",1,true)
+end
+local function buffers(c)
+  local primary=c.workBuffer or c.stores[1]
+  local result,seen={},{}
+  local registered={}
+  for _,n in ipairs(c.stores) do registered[n]=true end
+  local function add(n)
+    if n and n~=c.output and registered[n] and not seen[n] then
+      result[#result+1]=n;seen[n]=true
+    end
+  end
+  if not c.lp then
+    for _,n in ipairs(c.workBuffers or {}) do add(n) end
+    if c.strictWorkBuffers then return result end
+  end
+  add(primary)
+  return result
+end
+local function bufferStatus(c)
+  local list=buffers(c)
+  print("Intermediate buffers ("..#list..") in priority order:")
+  for i,n in ipairs(list) do print(i..") "..n) end
+  print("Final output: "..c.output)
+end
+local function bufferSetup(c,fromArg,toArg)
+  if c.lp then fail("Run storage lpoff first.") end
+  if fs.exists(LP_PENDING) then fail("Resolve pending LP request first.") end
+  local primary=c.workBuffer or c.stores[1]
+  if fromArg or toArg then
+    local low,high=tonumber(fromArg),tonumber(toArg)
+    if not low or not high or low<0 or high<low or low~=math.floor(low) or high~=math.floor(high) or high-low>9999 then
+      fail("Usage: storage buffersetup FIRST LAST (Binniecore IDs)")
+    end
+    local chosen,skipped,registered,new={},{},{},0
+    for _,name in ipairs(c.stores) do registered[name]=true end
+    for i=low,high do
+      local n="binniecore:tile_machine_"..i
+      if n~=primary and n~=c.output and peripheral.isPresent(n) then
+        local m=methods(n)
+        if m.list and m.pushItems and m.pullItems and m.size then
+          local ok,items=pcall(peripheral.call,n,"list")
+          if ok and type(items)=="table" then chosen[#chosen+1]=n else skipped[#skipped+1]=i end
+        else skipped[#skipped+1]=i end
+      else skipped[#skipped+1]=i end
+      if i%20==0 and sleep then sleep(0) end
+    end
+    if #chosen==0 then fail("No compatible Binniecore inventories in range. Configuration unchanged.") end
+    for _,name in ipairs(chosen) do
+      if not registered[name] then c.stores[#c.stores+1]=name;registered[name]=true;new=new+1 end
+    end
+    c.workBuffers=chosen;c.workBuffer=primary;c.strictWorkBuffers=true
+    saveConfig(c)
+    print("Binniecore buffers saved: "..#chosen.." / "..(high-low+1).." (new storage: "..new..")")
+    print("First: "..chosen[1].." | Last: "..chosen[#chosen])
+    if #skipped>0 then print("Skipped unavailable/incompatible/excluded IDs: "..table.concat(skipped,", ")) end
+    print("Input: "..primary.." | Final output: "..c.output)
+    return
+  end
+  local list={}
+  for _,n in ipairs(c.stores) do
+    if n~=primary and n~=c.output and ordinaryBuffer(n) then
+      local m=methods(n)
+      if m.list and m.pushItems and m.pullItems and m.size then
+        local ok,items=pcall(peripheral.call,n,"list")
+        if ok and type(items)=="table" then list[#list+1]=n end
+      end
+    end
+  end
+  print("Choose YOUR ordinary LP-connected chests for intermediate products.")
+  print("Only include chests that accept arbitrary items and are not actively drained by LP.")
+  print("Black Hole inventories are read-only sources for this selection.")
+  for i,n in ipairs(list) do print(i..") "..n) end
+  print("Input fallback: "..primary.." | Final output: "..c.output)
+  print("Numbers in priority order, ALL if every listed chest is safe, RESET for input only, CANCEL.")
+  write("> ")
+  local input=read():upper():match("^%s*(.-)%s*$")
+  if input=="" or input=="CANCEL" then return end
+  local chosen,seen={},{}
+  if input=="ALL" then
+    for _,n in ipairs(list) do chosen[#chosen+1]=n end
+  elseif input~="RESET" then
+    for token in input:gmatch("%S+") do
+      local i=tonumber(token)
+      if not i or not list[i] then fail("Invalid selection; configuration unchanged.") end
+      if not seen[list[i]] then chosen[#chosen+1]=list[i];seen[list[i]]=true end
+    end
+  end
+  c.workBuffers=chosen
+  c.strictWorkBuffers=nil
+  c.workBuffer=primary
+  saveConfig(c);bufferStatus(c)
+end
 local function removeStore(c,name)
   if c.lp then fail("Run storage lpoff first.") end
   if not name or name=="" then fail("Usage: storage removestore PERIPHERAL_NAME") end
   if name==(c.workBuffer or c.stores[1]) or name==c.output then fail("Input/output cannot be removed here.") end
+  for _,n in ipairs(c.workBuffers or {}) do if n==name then fail("Remove from intermediate buffers first: storage buffersetup") end end
   for i,v in ipairs(c.stores) do
     if v==name then table.remove(c.stores,i);saveConfig(c);print("Removed "..name.." from configuration. No items moved.");return end
   end
@@ -2344,7 +2447,7 @@ local function workerWave(w)
   return inv
 end
 -- Direct Plethora item transfer between the receiving compartment and workers.
-local function moveKey(k,n,destination,toSlot,locations)
+local function moveKey(k,n,destination,toSlot,locations,onMove)
   local moved=0
   if locations then
     for _,l in ipairs(locations[k] or {}) do
@@ -2367,6 +2470,7 @@ local function moveKey(k,n,destination,toSlot,locations)
           local count
           if toSlot then count=call(ch,"pushItems",destination,slot,amount,toSlot) else count=call(ch,"pushItems",destination,slot,amount) end
           moved=moved+(tonumber(count) or 0)
+          if onMove then onMove(moved) end
           if moved>=n then return moved end
         end
       end
@@ -2378,14 +2482,17 @@ local function drain(w,items,skipVerify)
   items=items or workerInventory(w)
   for slot,it in pairs(items) do
     local left=it.count
-    local destinations=cfg.workBuffer and {cfg.workBuffer} or cfg.stores
+    local destinations=buffers(cfg)
+    if #destinations==0 then fail("No configured intermediate buffer.") end
     for _,ch in ipairs(destinations) do
       if left>0 then
-        local n=call(ch,"pullItems",w.name,slot,left)
-        left=left-(tonumber(n) or 0)
+        if peripheral.isPresent(ch) then
+          local n=call(ch,"pullItems",w.name,slot,left)
+          left=left-(tonumber(n) or 0)
+        end
       end
     end
-    if left>0 then fail("Cannot pull all items from Turtle "..w.id..". Items remain in turtle. Check transfer paths and free space.") end
+    if left>0 then fail("Intermediate buffers full/unavailable; cannot pull all items from Turtle "..w.id..". Items remain in turtle. Check transfer paths and free space.") end
   end
   if not skipVerify and next(workerInventory(w)) then fail("Turtle not empty after collection: "..w.id) end
 end
@@ -2398,9 +2505,10 @@ local stackable={
  ["minecraft:redstone@0"]=64,["minecraft:redstone_block@0"]=64
 }
 for i=0,5 do stackable["minecraft:planks@"..i]=64 end
-local function status(s) print(s) end
-local function runOp(op,workers,progress)
+local function status(s) if s then print(s) end end
+local function runOp(op,workers,progress,onMade)
   local rounds=op.rounds
+  local made=0
   while rounds>0 do
     local snap=snapshot()
     local cap=math.min(64, math.max(1,math.floor(7*(snap.limits[op.out] or stackable[op.out] or 1)/op.count)))
@@ -2448,35 +2556,45 @@ local function runOp(op,workers,progress)
       for _,it in pairs(r.inventory) do if key(it)==op.out then amount=amount+it.count end end
       if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
       drain(j.worker,r.inventory,true)
+      -- Count only verified recipe results successfully returned to storage.
+      if r.ok and amount==j.expected then
+        made=made+amount
+        if onMade then onMade(made) end
+      end
     end
     local finished=workerWave(prepared)
     for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
     if wrong then fail(wrong..". Actual results returned to storage.") end
   end
 end
-local function deliver(k,n)
-  local moved=moveKey(k,n,cfg.output)
+local function deliver(k,n,onMove)
+  local moved=moveKey(k,n,cfg.output,nil,nil,onMove)
   if moved~=n then fail("Delivered "..moved.."/"..n..". Output may be full; remaining items stay in storage.") end
 end
 local function execute(k,n,force,progress,preview)
-  if not finite(n) then fail("Amount must be 1..4096") end
+  if type(n)~="number" or n~=math.floor(n) or n<1 or n>MAX_ORDER then fail("Amount must be 1.."..MAX_ORDER) end
   local snap=snapshot(true);local plan,why=makePlan(k,n,force,snap,progress)
   if not plan then fail(why) end
   local sum,fetches=0,0;for _,p in ipairs(plan) do if p.fetch then fetches=fetches+p.qty else sum=sum+p.rounds end end
   if preview then return #plan.." stages, "..sum.." crafts, "..fetches.." LP items" end
+  progress("Production plan ready",{kind="plan",plan=plan})
   if cfg.lp and fs.exists(LP_PENDING) then fail("Outstanding LP request: check delivery and use storage lpclear only after resolved.") end
   local w={}
   if sum>0 then
     w=onlineWorkers();progress(#w.." turtles ready")
   end
   for i,op in ipairs(plan) do
-    progress("Stage "..i.."/"..#plan)
+    progress("Stage "..i.."/"..#plan,{kind="stage",index=i,workers=#w})
     if op.fetch then
       local id=snap.lpObjects[op.fetch];if not id then fail("LP identifier no longer available.") end
-      lpFetch(op.fetch,op.qty,progress,id)
-    else runOp(op,w,progress) end
+      lpFetch(op.fetch,op.qty,progress,id,function(done) progress(nil,{kind="made",index=i,done=done}) end)
+    else
+      runOp(op,w,progress,function(done) progress(nil,{kind="made",index=i,done=done}) end)
+    end
+    progress("Stage complete",{kind="complete",index=i})
   end
-  deliver(k,n)
+  progress("Moving items to output",{kind="delivery"})
+  deliver(k,n,function(done) progress(nil,{kind="delivered",done=done}) end)
   return "Delivered "..n.." x "..nameOf(k)
 end
 local function learn(label)
@@ -2589,6 +2707,9 @@ local HELP_GROUPS={
     {"storage workers","Check each Crafty Turtle's readiness."},
     {"storage addstores","Scan new Crystal Chests and Black Hole inventories. ALL adds detected compatible stores."},
     {"storage removestore NAME","Remove one registered source, without moving items."},
+    {"storage buffersetup","Select wired ordinary LP chests as intermediate buffers; RESET restores the input-only buffer."},
+    {"storage buffersetup 79 342","Register present compatible Binniecore compartments 79 through 342 as the exclusive intermediate buffers."},
+    {"storage buffers","Show intermediate storage priority and final output."},
     {"storage setup","Configure output, input/storage sources, workers and monitor. Only when hardware changes."},
     {"storage turtle HOST_ID","Start on each Crafty Turtle, e.g. storage turtle 6742."},
     {"storage recover","Recover items from idle turtles. Requires YES."},
@@ -2679,6 +2800,7 @@ local function renderUI()
   local snap=snapshot(true)
   local mode,editValue,helpPage,helpOffset,messageOffset="main","",1,1,1
   local dirty=true
+  local production,refreshAfterOrder
   local function rebuild(reset)
     local old=rows[selected] and rows[selected].k
     rows=itemRows(snap,filter,query,recipes,labels)
@@ -2849,6 +2971,69 @@ local function renderUI()
           textAt(1,h-1,message,message:find("^ERROR:") and C.red or C.yellow);hit(1,h-1,w,1,"message")
           textAt(1,h,"Q Exit | S Search | H Help | I ID | M Msg",C.lightGray)
         end
+      elseif mode=="production" then
+        local p=production
+        local statusColor=p.state=="DELIVERED" and C.lime or p.state=="ERROR" and C.red or C.cyan
+        local function bar(x,y,ww,done,goal)
+          if ww<1 then return end
+          rect(x,y,ww,1,C.gray)
+          local filled=math.floor(ww*math.max(0,math.min(1,done/math.max(1,goal))))
+          if filled>0 then rect(x,y,filled,1,C.lime) end
+        end
+        local elapsed=math.max(0,math.floor(os.clock()-p.started))
+        if p.finished then elapsed=p.finished end
+        local clockText=string.format("%02d:%02d:%02d",math.floor(elapsed/3600),math.floor(elapsed/60)%60,elapsed%60)
+        pageHeader("TEKKIT  /  LIVE PRODUCTION",p.state.."   |   Elapsed "..clockText.."   |   "..p.workers.." turtles")
+        local active=p.stages[p.index]
+        local goal=p.amount
+        textAt(2,4,p.label,C.yellow)
+        textAt(2,5,countText(p.delivered).." / "..countText(goal).." delivered",statusColor)
+        bar(2,6,w-2,p.delivered,goal)
+        textAt(2,7,"Stages: "..p.completed.." / "..#p.stages.." complete",C.lightGray)
+        if p.state=="DELIVERED" then
+          section(2,9,w-2,"ORDER COMPLETE",C.gray)
+          center(2,11,w-2,"DELIVERED",C.lime,C.black)
+          lines(2,13,w-2,2,countText(goal).." x "..p.label.." transferred to output.",C.white,C.black)
+        elseif p.state=="ERROR" then
+          section(2,9,w-2,"PRODUCTION STOPPED",C.red)
+          lines(2,11,w-2,math.max(1,h-15),p.note,C.white,C.black)
+        elseif active then
+          section(2,9,w-2,"ACTIVE  /  STAGE "..p.index.." OF "..#p.stages)
+          textAt(2,10,active.label,C.white)
+          local count=countText(active.done).." / "..countText(active.goal)
+          textAt(2,11,count.."  "..(active.fetch and "received" or "crafted").."  |  "..math.floor(100*active.done/math.max(1,active.goal)).."%",C.lime)
+          bar(2,12,w-2,active.done,active.goal)
+          local queued=#p.stages-p.index
+          local pageSize=math.max(1,h-18)
+          local pageCount=math.max(1,math.ceil(queued/pageSize))
+          local page=(math.floor(elapsed/5)%pageCount)+1
+          section(2,14,w-2,"REMAINING STAGES  /  "..queued..(pageCount>1 and ("  |  Page "..page.."/"..pageCount) or ""))
+          local y=15
+          local start=p.index+1+(page-1)*pageSize
+          for i=start,math.min(#p.stages,start+pageSize-1) do
+            if y>=h-3 then break end
+            local st=p.stages[i];local qty=countText(st.goal)
+            local bg=i%2==0 and C.gray or C.black
+            rect(2,y,w-2,1,bg)
+            textAt(3,y,st.label:sub(1,math.max(1,w-#qty-7)),C.white,bg)
+            textAt(w-#qty,y,qty,C.lightGray,bg)
+            y=y+1
+          end
+          if queued==0 then textAt(2,15,"Final recipe stage",C.lightGray) end
+        elseif p.state=="DELIVERING" then
+          section(2,9,w-2,"TRANSFERRING TO OUTPUT")
+          textAt(2,11,countText(p.delivered).." / "..countText(goal).." items moved",C.lime)
+        else
+          section(2,9,w-2,"PREPARING ORDER")
+          lines(2,11,w-2,3,p.note,C.lightGray)
+        end
+        if p.state=="DELIVERED" or p.state=="ERROR" then
+          btn(2,h-3,w-2,3,"RETURN TO CATALOG","orderBack",statusColor,C.black)
+        else
+          rect(1,h-1,w,2,C.gray)
+          textAt(2,h-1,p.note,C.white,C.gray)
+          textAt(2,h,"Live refresh: 1 second  |  Do not interrupt workers",C.lightGray,C.gray)
+        end
       elseif mode=="help" then
         local group=HELP_GROUPS[helpPage]
         pageHeader("HELP CENTER   /   "..group.title,"Page "..helpPage.." of "..#HELP_GROUPS.."  |  Commands are entered in the host terminal.")
@@ -2864,7 +3049,7 @@ local function renderUI()
         spread(2,h-3,w-2,3,{{"< GROUP","helpPrev",C.gray,C.white},{"UP","helpUp",C.gray,C.white},{"DOWN","helpDown",C.gray,C.white},{"GROUP >","helpNext",C.gray,C.white},{"BACK","back",C.cyan,C.black}})
       elseif mode=="search" or mode=="qty" then
         local qty=mode=="qty"
-        pageHeader(qty and "ORDER QUANTITY" or "SEARCH CATALOG",qty and "Enter a quantity from 1 to 4096." or "Type a name, mod or item ID.")
+        pageHeader(qty and "ORDER QUANTITY" or "SEARCH CATALOG",qty and ("Enter a quantity from 1 to "..MAX_ORDER..".") or "Type a name, mod or item ID.")
         rect(2,4,w-2,2,C.gray);textAt(3,4,editValue~="" and editValue or (qty and "0" or "Search..."),C.white,C.gray)
         if qty then
           local kw=math.min(w-2,36);local x=math.floor((w-kw)/2)+1
@@ -2920,7 +3105,7 @@ local function renderUI()
   local function visiblePer(screen) return screen.per or screens[#screens].per or 1 end
   local function inputChar(ch)
     if mode~="qty" or ch:match("^%d$") then
-      local max=mode=="qty" and 4 or 100
+      local max=mode=="qty" and #tostring(MAX_ORDER) or 100
       if #editValue<max then editValue=(editValue..ch):sub(1,max) end
     end
   end
@@ -2937,6 +3122,8 @@ local function renderUI()
       ss=screens[1]
       if mode=="search" or mode=="qty" then
         if a==keys.enter then action="done" elseif a==keys.backspace then action="erase" elseif a==keys.escape then action="back" end
+      elseif mode=="production" then
+        if a==keys.q or a==keys.escape or a==keys.enter then action="orderBack" end
       elseif mode~="main" then
         if a==keys.q or a==keys.escape or a==keys.enter then action="back"
         elseif a==keys.up then action=mode=="help" and "helpUp" or "messageUp"
@@ -2963,6 +3150,17 @@ local function renderUI()
       ss=ss or screens[#screens]
       dirty=true
       if action:find("^row:") then selected=tonumber(action:sub(5))
+      elseif action=="orderBack" then
+        if production and (production.state=="DELIVERED" or production.state=="ERROR") then
+          mode="main"
+          if refreshAfterOrder then
+            message="Scanning inventories...";draw()
+            local ok,v=pcall(snapshot,true)
+            if ok then snap=v;rebuild(false);message=production.note else message="ERROR: "..tostring(v) end
+            refreshAfterOrder=false
+          end
+          dirty=true
+        end
       elseif action=="back" then mode="main"
       elseif action=="all" or action=="stock" or action=="craftfilter" then filter=action=="craftfilter" and "CRAFT" or action:upper();rebuild(true)
       elseif action=="search" then mode="search";editValue=query
@@ -2972,7 +3170,7 @@ local function renderUI()
       elseif action=="clearInput" then editValue=""
       elseif action=="done" then
         if mode=="search" then query=editValue;rebuild(true)
-        elseif mode=="qty" then amount=math.max(1,math.min(4096,tonumber(editValue) or 1)) end
+        elseif mode=="qty" then amount=math.max(1,math.min(MAX_ORDER,tonumber(editValue) or 1)) end
         mode="main"
       elseif action=="help" then mode="help";helpPage=1;helpOffset=1
       elseif action=="helpPrev" then helpPage=math.max(1,helpPage-1);helpOffset=1
@@ -2983,9 +3181,9 @@ local function renderUI()
       elseif action=="message" then mode="message";messageOffset=1
       elseif action=="messageUp" then messageOffset=math.max(1,messageOffset-(ss.messagePer or 1))
       elseif action=="messageDown" then messageOffset=math.min(math.max(1,(ss.messageCount or 1)-(ss.messagePer or 1)+1),messageOffset+(ss.messagePer or 1))
-      elseif action=="plus" then amount=math.min(4096,amount+1)
+      elseif action=="plus" then amount=math.min(MAX_ORDER,amount+1)
       elseif action=="minus" then amount=math.max(1,amount-1)
-      elseif action=="plus64" then amount=math.min(4096,amount+64)
+      elseif action=="plus64" then amount=math.min(MAX_ORDER,amount+64)
       elseif action=="minus64" then amount=math.max(1,amount-64)
       elseif action=="prev" or action=="next" then
         local per=visiblePer(ss);first=math.max(1,math.min(math.max(1,#rows-per+1),first+(action=="prev" and -per or per)))
@@ -2997,10 +3195,45 @@ local function renderUI()
       elseif action=="take" or action=="make" or action=="plan" then
         local r=rows[selected]
         if r then
-          message="Planning "..countText(amount).." x "..r.label;draw()
-          local ok,v=pcall(execute,r.k,amount,action=="make",function(t)message=t;draw() end,action=="plan")
-          message=ok and tostring(v) or ("ERROR: "..tostring(v))
-          if action~="plan" then local success,vv=pcall(snapshot,true);if success then snap=vv;rebuild(false) end end
+          if action=="plan" then
+            message="Planning "..countText(amount).." x "..r.label;draw()
+            local ok,v=pcall(execute,r.k,amount,false,function(t) if t then message=t;draw() end end,true)
+            message=ok and tostring(v) or ("ERROR: "..tostring(v))
+          else
+            production={label=r.label,amount=amount,started=os.clock(),workers=0,index=0,completed=0,stages={},delivered=0,state="PLANNING",note="Scanning stock and calculating recipe chain..."}
+            mode="production";draw()
+            local p=production
+            local function update(t,e)
+              if t then p.note=t end
+              if not e then return end
+              if e.kind=="plan" then
+                for _,op in ipairs(e.plan) do
+                  p.stages[#p.stages+1]={label=nameOf(op.fetch or op.out),goal=op.fetch and op.qty or op.rounds*op.count,done=0,fetch=op.fetch~=nil}
+                end
+                p.state="PREPARING"
+              elseif e.kind=="stage" then p.index=e.index;p.workers=e.workers;p.state="CRAFTING"
+              elseif e.kind=="made" then p.stages[e.index].done=math.min(p.stages[e.index].goal,e.done)
+              elseif e.kind=="complete" then
+                p.completed=e.index;p.index=e.index+1
+                -- Hide completed rows; the next stage is shown when it starts.
+              elseif e.kind=="delivery" then p.state="DELIVERING";p.index=#p.stages+1
+              elseif e.kind=="delivered" then p.delivered=e.done end
+            end
+            local ok,v
+            local function run() ok,v=pcall(execute,r.k,amount,action=="make",update,false) end
+            local function refresh()
+              while true do sleep(1);pcall(draw) end
+            end
+            -- A separate event coroutine refreshes the UI during modem and
+            -- peripheral waits, without touching inventory or worker messages.
+            parallel.waitForAny(run,refresh)
+            p.finished=math.max(0,math.floor(os.clock()-p.started))
+            p.state=ok and "DELIVERED" or "ERROR"
+            p.note=ok and tostring(v) or ("ERROR: "..tostring(v))
+            message=p.note
+            refreshAfterOrder=true
+            draw()
+          end
           dirty=true
         end
       end
@@ -3025,6 +3258,8 @@ local function main()
   elseif args[1]=="lpoff" then lpOff();return
   elseif args[1]=="lpclear" then lpClear();return
   elseif args[1]=="addstores" then addStores(cfg);return
+  elseif args[1]=="buffersetup" then bufferSetup(cfg,args[2],args[3]);return
+  elseif args[1]=="buffers" then bufferStatus(cfg);return
   elseif args[1]=="removestore" then removeStore(cfg,args[2]);return end
   recipes,labels,total=loadDB()
   if total==0 then fail("Missing storage_recipes.db on host. Copy it next to storage.lua.") end
@@ -3047,8 +3282,7 @@ local function main()
     if cfg.lp then print("LP stock input "..cfg.lp.pipe.." -> "..cfg.lp.buffer) end
     for _,w in ipairs(cfg.workers) do print(w.id.." "..w.name.." "..(peripheral.isPresent(w.name) and "connected" or "missing")) end
     print("Storage inventories: "..#cfg.stores)
-    print("Input/work buffer: "..(cfg.workBuffer or cfg.stores[1]))
-    print("Output: "..cfg.output)
+    bufferStatus(cfg)
     return
   elseif args[1]=="craft" or args[1]=="take" or args[1]=="plan" then
     local k=args[2] or "";if not k:find("@",1,true) then k=k.."@0" end
@@ -3056,6 +3290,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
