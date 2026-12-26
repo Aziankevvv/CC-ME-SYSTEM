@@ -2,12 +2,18 @@
 Does not execute the log. Ignores output NBT, recipe callbacks and unsupported
 ingredients; IC2 Classic shaped_* flat lists are retained in row-major order.
 """
-import csv, re, sys, unicodedata
+import argparse, csv, os, re, tempfile, unicodedata
 from pathlib import Path
 from collections import Counter
 
-source=Path(sys.argv[1])
-dest=Path(sys.argv[2])
+parser=argparse.ArgumentParser(description="Merge a CraftTweaker recipe export into a compact CC ME catalog.")
+parser.add_argument("log",type=Path)
+parser.add_argument("destination",nargs="?",type=Path)
+parser.add_argument("-o","--output",type=Path)
+parser.add_argument("--replace",action="store_true",help="Replace instead of merging the existing catalog")
+args=parser.parse_args()
+source=args.log
+dest=args.output or args.destination or Path("storage_recipes.db")
 lines=source.read_text(encoding="utf-8-sig",errors="replace").splitlines()
 item_re=re.compile(r'<([\w.\-/]+):([\w.\-/]+)(?::(\d+|\*))?>',re.ASCII)
 def key(t,output=False):
@@ -87,6 +93,36 @@ for line in lines:
     try:records.add(parse(line))
     except ValueError as ex:skipped[str(ex)]+=1
 if not records:raise SystemExit("No recipes")
+# Preserve a pre-existing catalog. The older flat format is also accepted
+# for imports from local JSON recipe files. Do not mix flat lines into TKDB2.
+new_records=set(records)
+if dest.exists() and not args.replace:
+    previous=dest.read_text(encoding="ascii").splitlines()
+    if previous and previous[0]=="!TKDB2":
+        old_keys=[];old_cells=[]
+        for line in previous[1:]:
+            p=line.split("|")
+            if p[0]=="K" and len(p)==3:
+                old_keys.append(p[1])
+                if p[2]:names.setdefault(p[1],p[2])
+            elif p[0]=="C" and len(p)==2:
+                old_cells.append(tuple(old_keys[int(x,36)-1] for x in p[1].split(",")))
+            elif p[0]=="R" and len(p) in (4,5):
+                out=old_keys[int(p[1],36)-1]
+                slots=tuple(old_cells[int(x,36)-1] if int(x,36) else () for x in p[3].split(","))
+                qs=tuple(map(int,p[4].split(","))) if len(p)==5 else tuple(1 if c else 0 for c in slots)
+                if len(slots)!=9 or len(qs)!=9:raise ValueError("Invalid previous compact catalog")
+                records.add((out,int(p[2]),slots,qs))
+            else:raise ValueError("Invalid previous compact catalog; original left unchanged")
+    else:
+        for line in previous:
+            if not line.strip():continue
+            out,count,label,cells=line.split("|")
+            slots=tuple(() if c=="-" else tuple(c.split(",")) for c in cells.split(";"))
+            if len(slots)!=9:raise ValueError("Invalid previous flat catalog")
+            records.add((out,int(count),slots,tuple(1 if c else 0 for c in slots)))
+            if label:names.setdefault(out,label)
+
 outputs={r[0] for r in records}
 keys=sorted(outputs|{k for r in records for c in r[2] for k in c})
 ids={k:i+1 for i,k in enumerate(keys)}
@@ -96,7 +132,8 @@ def b36(n):
     s=""
     while n:n,r=divmod(n,36);s="0123456789abcdefghijklmnopqrstuvwxyz"[r]+s
     return s or "0"
-with dest.open("w",encoding="ascii",newline="\n") as f:
+with tempfile.NamedTemporaryFile("w",encoding="ascii",newline="\n",dir=dest.parent,delete=False) as f:
+    pending=Path(f.name)
     f.write("!TKDB2\n")
     for k in keys:
         label=names.get(k,"") if k in outputs else ""
@@ -107,8 +144,9 @@ with dest.open("w",encoding="ascii",newline="\n") as f:
         line="R|"+b36(ids[out])+"|"+str(count)+"|"+",".join(b36(cids[c]) if c else "0" for c in slots)
         if max(quantities)>1:line+="|"+",".join(map(str,quantities))
         f.write(line+"\n")
+os.replace(pending,dest)
 print("Recipe lines:",total,"unique supported:",len(records),"outputs:",len(outputs),"display names:",sum(k in names for k in outputs),"keys:",len(keys),"cells:",len(cells),"file:",dest.stat().st_size,"bytes")
 print("Counted recipes:",sum(max(x[3])>1 for x in records))
-print("Skipped:",sum(skipped.values()),dict(skipped),"duplicate supported:",total-sum(skipped.values())-len(records))
+print("Skipped:",sum(skipped.values()),dict(skipped),"duplicate supported:",total-sum(skipped.values())-len(new_records))
 for k in sorted(outputs):
     if k.startswith("advancedsolars:") and k.endswith("solarpanel@0"): print(k,names.get(k),sum(x[0]==k for x in records))

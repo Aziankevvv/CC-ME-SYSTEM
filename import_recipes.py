@@ -15,7 +15,10 @@ for v in a.paths:
   elif p.is_dir():files.update(p.rglob('*.jar'))
 rows={}
 if not a.replace and pathlib.Path(a.output).exists():
- for line in pathlib.Path(a.output).read_text(encoding="ascii").splitlines():rows[line]=1
+ existing=pathlib.Path(a.output).read_text(encoding="ascii").splitlines()
+ if existing and existing[0]=="!TKDB2":
+  raise SystemExit("Compact catalog left unchanged. Skip the mods-folder step and use the CraftTweaker log importer, or export JSON recipes to a separate file.")
+ for line in existing:rows[line]=1
 def exact(x,d=0):
  if ':' not in x:x='minecraft:'+x
  if not re.fullmatch(r'[a-zA-Z0-9_:.\-/]+',x):raise ValueError()

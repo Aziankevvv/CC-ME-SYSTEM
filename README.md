@@ -224,6 +224,6 @@ Bei einem Timeout oder einem nicht leeren Worker nicht einfach den Crafting-Befe
 - [storage.lua](storage.lua): gemeinsame Host-/Worker-Anwendung.
 - [storage_recipes.db](storage_recipes.db): aktuelle komprimierte Rezept-Datenbank, nur Host.
 - [startup.lua](startup.lua): Worker-Autostart-Beispiel, Host-ID anpassen.
-- [import_ct_log.py](import_ct_log.py): aktualisierter Python-Importer für einen eigenen CraftTweaker-Export; unterstützt gezählte Zutaten. Vorhandene Datenbank nicht unnötig neu generieren.
+- [import_ct_log.py](import_ct_log.py): aktualisierter Python-Importer für einen eigenen CraftTweaker-Export; unterstützt gezählte Zutaten. Vorhandene Datenbank nicht unnötig neu generieren. In Rezepte-Importieren.bat beim Mods-Pfad Enter drücken und den CraftTweaker-Log-Pfad eingeben; der Log-Importer ergänzt die kompakte Datenbank, ohne bisherige Rezepte zu löschen.
 
 **Tests:** Der Planner einschließlich 64 HV Solar Arrays, 64 parallele Worker, Vorratssortierung, Condenser-Zugriff, Plasma-Core-Sonderrezepte und der zentrale Update-Ablauf mit 64 simulierten alten Workern wurden lokal getestet. Die manuelle Plasma-Core-Fertigung wurde im Spiel bestätigt. Die neue automatische Fertigung und der gemeinsame Startup-Disk-Ablauf benötigen noch einen Live-Test auf dem konkreten Minecraft-Server.
