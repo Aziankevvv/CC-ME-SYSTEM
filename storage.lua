@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Fast Pipeline / 64 Workers"
+local HOST_VERSION="1.2 Reliable Pipeline / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -2404,11 +2404,15 @@ local function sendJobs(jobs,partial)
   end
   -- Extra reply time for larger batches; no automatic craft retries.
   local extra=math.max(0,#jobs-16)
-  local deadline=os.clock()+(partial and (5+extra*0.2) or (25+extra*0.6))
+  local deadline=os.clock()+(partial and (5+extra*0.2) or (40+extra*0.6))
+  local function timeout()
+    local _,j=next(pending)
+    fail("Worker "..j.worker.id.." timeout during "..tostring(j.msg.op)..". STOP: inspect turtle contents.")
+  end
   while next(pending) do
-    local wait=deadline-os.clock();if wait<=0 then if partial then break end;fail("Worker timeout. STOP: check turtle contents before recovering.") end
+    local wait=deadline-os.clock();if wait<=0 then if partial then break end;timeout() end
     local from,m=rednet.receive(PROTO,wait)
-    if not from then if partial then break end;fail("Worker timeout. STOP: check turtle contents before recovering.") end
+    if not from then if partial then break end;timeout() end
     if type(m)=="table" and pending[m.token] and pending[m.token].worker.id==from then
       local job=pending[m.token];pending[m.token]=nil;replies[job.worker.id]=m
     end
@@ -2483,15 +2487,29 @@ local function onlineWorkers()
   if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
   return ready
 end
+local function readInventoryJobs(jobs)
+  local response=sendJobs(jobs,true)
+  local missing={}
+  for _,j in ipairs(jobs) do
+    local r=response[j.worker.id]
+    if not r or not r.ok or r.version~=VERSION or type(r.inventory)~="table" then
+      missing[#missing+1]={worker=j.worker,msg={op="inventory"}}
+    end
+  end
+  if #missing>0 then
+    for id,r in pairs(sendJobs(missing,true)) do response[id]=r end
+  end
+  return response
+end
 local function workerInventory(w)
-  local r=sendJobs({{worker=w,msg={op="inventory"}}})[w.id]
+  local r=readInventoryJobs({{worker=w,msg={op="inventory"}}})[w.id]
   if not r or not r.ok or r.version~=VERSION or type(r.inventory)~="table" then fail("Worker inventory unavailable on "..w.id) end
   return r.inventory
 end
 local function workerWave(w)
   local jobs={}
   for _,t in ipairs(w) do jobs[#jobs+1]={worker=t,msg={op="inventory"}} end
-  local response=sendJobs(jobs);local inv={}
+  local response=readInventoryJobs(jobs);local inv={}
   for _,t in ipairs(w) do
     local r=response[t.id]
     if not r or not r.ok or r.version~=VERSION or type(r.inventory)~="table" then fail("Worker inventory unavailable on "..t.id) end
@@ -2647,15 +2665,29 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
   local function queue(w,msg,isCraft)
     local t=token()
     msg.token=t
-    local j={worker=w,msg=msg,deadline=os.clock()+60,isCraft=isCraft}
+    local j={worker=w,msg=msg,isCraft=isCraft}
     pending[t]=j;requests[#requests+1]=j
     if isCraft then inflight=inflight+1;updateActive() end
     -- Treat an error after sending as uncertain: never retry a craft.
-    if not rednet.send(w.id,msg,PROTO) then fail("No modem for turtle "..w.id) end
+    if not rednet.send(w.id,msg,PROTO) then
+      pending[t]=nil;j.err="No modem for turtle "..w.id
+      if isCraft then inflight=inflight-1;updateActive() end
+      fail(j.err)
+    end
+    -- Start the reply timer AFTER transmitting. On 1.89.2 sending scans
+    -- every connected peripheral and can itself take appreciable time.
+    j.deadline=os.clock()+(isCraft and 90 or 12)
     return j
   end
   local function await(j)
     while not j.reply and not j.err do sleep(0.05) end
+    -- Inventory probes are read-only and can safely be retried once.
+    -- Never retransmit a craft after an uncertain result.
+    if j.err and not j.isCraft then
+      local retry=queue(j.worker,{op="inventory"},false)
+      while not retry.reply and not retry.err do sleep(0.05) end
+      j=retry
+    end
     if j.err then fail(j.err) end
     return j.reply
   end
@@ -2670,8 +2702,20 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
     return result
   end
   local function collect()
+    -- Always listen to rednet_message events, including between timeout
+    -- checks. Sleeping in the receiver loses incoming events in parallel.
+    -- A single periodic timer avoids starting a timer for every packet.
+    local eventMode=type(os.startTimer)=="function" and type(os.pullEvent)=="function"
+    local timer=eventMode and os.startTimer(1) or nil
     while not dispatchDone or next(pending) do
-      local from,r=rednet.receive(PROTO,0.2)
+      local from,r
+      if eventMode then
+        local e,a,b,c=os.pullEvent()
+        if e=="rednet_message" and c==PROTO then from,r=a,b
+        elseif e=="timer" and a==timer then timer=os.startTimer(1) end
+      else
+        from,r=rednet.receive(PROTO,0.5)
+      end
       if from and type(r)=="table" then
         local j=pending[r.token]
         if j and j.worker.id==from then
@@ -2681,14 +2725,14 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
       end
       local now=os.clock()
       for t,j in pairs(pending) do
-        if now>=j.deadline then
-          pending[t]=nil;j.err="Worker timeout on "..j.worker.id..". STOP: inspect turtle contents."
+        if j.deadline and now>=j.deadline then
+          pending[t]=nil
+          j.err="Worker "..j.worker.id.." timeout during "..(j.isCraft and "CRAFT (result uncertain)" or "INVENTORY CHECK")..". Inspect turtle."
           if j.isCraft then inflight=inflight-1;updateActive() end
         end
       end
-      -- Also yields in a mock or when there are continuous irrelevant packets.
-      if not from then sleep(0) end
     end
+    if timer and os.cancelTimer then os.cancelTimer(timer) end
   end
   local errorText
   local function dispatch()
@@ -2918,7 +2962,7 @@ local function runParallelPlan(plan,initial,workers,progress)
     if #assign==0 then fail("No ready recipe stage. Check dependencies and worker connections.") end
     progress("Finding ingredients for "..#assign.." turtles",{kind="schedule",stages=active,workers=#workers})
     local snap=waveSources(index,assign)
-    local perform=(parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
+    local perform=(cfg.pipelineMode=="fast" and parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
     perform(assign,snap,progress,function(i,amount)
       made[i]=made[i]+amount;progress(nil,{kind="made",index=i,done=made[i]})
     end,changed)
@@ -3074,6 +3118,8 @@ local HELP_GROUPS={
     {"storage status","Show version, recipe count, inventories and workers."},
     {"storage workers","Check each Crafty Turtle's readiness."},
     {"storage addworkers","Add already-running Crafty Turtles, up to 64 total, without resetting storage."},
+    {"storage checkworker ID","Inspect one worker's connection and inventory without moving items."},
+    {"storage pipeline safe / fast","SAFE uses established full-wave transfer plus cached storage; FAST overlaps groups. Default SAFE."},
     {"storage addstores","Scan new Crystal Chests and Black Hole inventories. ALL adds detected compatible stores."},
     {"storage removestore NAME","Remove one registered source, without moving items."},
     {"storage buffersetup","Select wired ordinary LP chests as intermediate buffers; RESET restores the input-only buffer."},
@@ -3677,6 +3723,29 @@ local function main()
   elseif args[1]=="lpclear" then lpClear();return
   elseif args[1]=="addstores" then addStores(cfg);return
   elseif args[1]=="addworkers" then addWorkers(cfg,args[2]);return
+  elseif args[1]=="pipeline" then
+    local mode=args[2] and args[2]:lower()
+    if not mode then print("Pipeline mode: "..(cfg.pipelineMode or "safe"));return end
+    if mode~="safe" and mode~="fast" then fail("Usage: storage pipeline safe|fast") end
+    cfg.pipelineMode=mode;saveConfig(cfg);print("Pipeline mode: "..mode:upper());return
+  elseif args[1]=="checkworker" then
+    local id=tonumber(args[2]);if not id then fail("Usage: storage checkworker COMPUTER_ID") end
+    for _,w in ipairs(cfg.workers) do
+      if w.id==id then
+        print(w.name.." ID "..w.id)
+        if not peripheral.isPresent(w.name) then fail("Peripheral not connected") end
+        local ok,actual=pcall(peripheral.call,w.name,"getID")
+        if not ok or actual~=id then fail("Peripheral ID changed or unavailable") end
+        local r=sendJobs({{worker=w,msg={op="inventory"}}},true)[id]
+        if not r or not r.ok or type(r.inventory)~="table" then fail("No worker inventory reply. Check startup on this turtle.") end
+        print("Worker version: "..tostring(r.version))
+        if not next(r.inventory) then print("Empty / ready") else
+          for slot,it in pairs(r.inventory) do print("Slot "..slot..": "..it.count.." x "..describeItem(key(it))) end
+        end
+        return
+      end
+    end
+    fail("Computer ID is not a configured worker")
   elseif args[1]=="buffersetup" then bufferSetup(cfg,args[2],args[3]);return
   elseif args[1]=="buffers" then bufferStatus(cfg);return
   elseif args[1]=="removestore" then removeStore(cfg,args[2]);return end
@@ -3685,7 +3754,16 @@ local function main()
   if args[1]=="learn" then learn(table.concat(args," ",2));return
   elseif args[1]=="recover" then
     print("Only use after all workers are idle. Moves every item in configured turtles into selected storage.")
-    write("Type YES: ");if read()=="YES" then for _,w in ipairs(cfg.workers) do drain(w) end;print("Recovered.") end;return
+    write("Type YES: ");if read()=="YES" then
+      local failed,done=0,0
+      for _,w in ipairs(cfg.workers) do
+        if not args[2] or tonumber(args[2])==w.id then
+          local ok,err=pcall(drain,w)
+          if ok then done=done+1 else failed=failed+1;print("SKIP "..w.id..": "..tostring(err)) end
+        end
+      end
+      print("Recovery: "..done.." successful / "..failed.." failed. Inspect failed workers manually.")
+    end;return
   elseif args[1]=="workers" then
     local jobs={}
     for _,w in ipairs(cfg.workers) do if peripheral.isPresent(w.name) then jobs[#jobs+1]={worker=w,msg={op="inventory"}} end end
@@ -3702,7 +3780,7 @@ local function main()
     print("Host "..os.getComputerID().." / "..HOST_VERSION.."; "..total.." recipes")
     if cfg.lp then print("LP stock input "..cfg.lp.pipe.." -> "..cfg.lp.buffer) end
     for _,w in ipairs(cfg.workers) do print(w.id.." "..w.name.." "..(peripheral.isPresent(w.name) and "connected" or "missing")) end
-    print("Storage inventories: "..#cfg.stores)
+    print("Storage inventories: "..#cfg.stores.." | Pipeline "..(cfg.pipelineMode or "safe"))
     bufferStatus(cfg)
     return
   elseif args[1]=="craft" or args[1]=="take" or args[1]=="plan" then
