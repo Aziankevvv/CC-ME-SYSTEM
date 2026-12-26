@@ -2,7 +2,8 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Live Production"
+local HOST_VERSION="1.2 Parallel Production / 64 Workers"
+local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
@@ -2201,7 +2202,8 @@ end
 local cacheMeta={}
 local function snapshot(withLP)
   local counts,loc,tag,limits,disp={},{},{},{},{}
-  for _,ch in ipairs(cfg.stores) do
+  for storeIndex,ch in ipairs(cfg.stores) do
+    if storeIndex%16==0 and sleep then sleep(0) end
     for slot,it in pairs(ilist(ch)) do
       if plain(it) and type(it.name)=="string" and type(it.count)=="number" and it.count>0 then
         local k=key(it)
@@ -2400,7 +2402,9 @@ local function sendJobs(jobs,partial)
     local t=token();j.msg.token=t;pending[t]=j
     if not rednet.send(j.worker.id,j.msg,PROTO) then fail("No modem for turtle "..j.worker.id) end
   end
-  local deadline=os.clock()+(partial and 5 or 25)
+  -- Extra reply time for larger batches; no automatic craft retries.
+  local extra=math.max(0,#jobs-16)
+  local deadline=os.clock()+(partial and (5+extra*0.2) or (25+extra*0.6))
   while next(pending) do
     local wait=deadline-os.clock();if wait<=0 then if partial then break end;fail("Worker timeout. STOP: check turtle contents before recovering.") end
     local from,m=rednet.receive(PROTO,wait)
@@ -2411,6 +2415,55 @@ local function sendJobs(jobs,partial)
   end
   return replies
 end
+local function addWorkers(c,allArg)
+  local usedNames,usedIDs={},{}
+  for _,w in ipairs(c.workers) do usedNames[w.name]=true;usedIDs[w.id]=true end
+  if #c.workers>=MAX_WORKERS then print("Already configured "..#c.workers.." workers. Maximum active: "..MAX_WORKERS);return end
+  local candidates,seen={},{}
+  local names=peripheral.getNames();table.sort(names)
+  for _,n in ipairs(names) do
+    if n:match("^turtle[_:]") and not usedNames[n] then
+      local m=methods(n)
+      if m.getID then
+        local ok,id=pcall(peripheral.call,n,"getID")
+        if ok and type(id)=="number" and id>=0 and id==math.floor(id) and not usedIDs[id] and not seen[id] then
+          candidates[#candidates+1]={name=n,id=id};seen[id]=true
+        end
+      end
+    end
+  end
+  if #candidates==0 then print("No new connected turtles found. Boot and connect the new Crafty Turtles first.");return end
+  local jobs={}
+  for _,w in ipairs(candidates) do jobs[#jobs+1]={worker=w,msg={op="ping"}} end
+  local replies=sendJobs(jobs,true)
+  local ready={}
+  for _,w in ipairs(candidates) do
+    local response=replies[w.id]
+    if response and response.ok and response.version==VERSION and type(response.inventory)=="table" then
+      ready[#ready+1]=w
+      print(#ready..") "..w.name.." ID "..w.id..(next(response.inventory) and " (not empty)" or " (ready)"))
+    else print("SKIP "..w.name.." ID "..w.id.." (start storage turtle "..os.getComputerID()..")") end
+  end
+  if #ready==0 then print("No new compatible workers responded; existing configuration unchanged.");return end
+  print("Existing: "..#c.workers.." / "..MAX_WORKERS.." | New responding: "..#ready)
+  print("Only select your dedicated Crafty Turtles. No inventories or monitor settings will change.")
+  local input=(allArg or ""):upper()
+  if input=="" then write("Enter ALL, numbers in order, or CANCEL: ");input=read():upper():match("^%s*(.-)%s*$") end
+  if input=="" or input=="CANCEL" then return end
+  local selected,chosen={},{}
+  if input=="ALL" then
+    for _,w in ipairs(ready) do selected[#selected+1]=w end
+  else
+    for word in input:gmatch("%S+") do local i=tonumber(word)
+      if not i or not ready[i] then fail("Invalid selection; configuration unchanged.") end
+      if not chosen[i] then selected[#selected+1]=ready[i];chosen[i]=true end
+    end
+  end
+  if #c.workers+#selected>MAX_WORKERS then fail("Selection exceeds 64 total; choose individual numbers. Configuration unchanged.") end
+  for _,w in ipairs(selected) do c.workers[#c.workers+1]=w end
+  saveConfig(c)
+  print("Added "..#selected.." workers; total "..#c.workers.." / "..MAX_WORKERS..". Run storage workers.")
+end
 local function onlineWorkers()
   local a={}
   for _,w in ipairs(cfg.workers) do
@@ -2419,13 +2472,13 @@ local function onlineWorkers()
       if ok and id==w.id then a[#a+1]=w end
     end
   end
-  if #a==0 then fail("No configured connected Crafting Turtle. Run storage setup after hardware changes.") end
+  if #a==0 then fail("No configured connected Crafting Turtle. Run storage addworkers after hardware changes.") end
   local pings={}
   for _,t in ipairs(a) do pings[#pings+1]={worker=t,msg={op="ping"}} end
   local replies=sendJobs(pings,true);local ready={}
   for _,t in ipairs(a) do
     local r=replies[t.id]
-    if r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]=t end
+    if #ready<MAX_WORKERS and r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]=t end
   end
   if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
   return ready
@@ -2478,17 +2531,31 @@ local function moveKey(k,n,destination,toSlot,locations,onMove)
   end
   return moved
 end
-local function drain(w,items,skipVerify)
+local function drain(w,items,skipVerify,blocked,destinations)
   items=items or workerInventory(w)
   for slot,it in pairs(items) do
     local left=it.count
-    local destinations=buffers(cfg)
+    destinations=destinations or buffers(cfg)
+    local k=key(it)
+    local unavailable=blocked and (blocked[k] or {})
+    if blocked then blocked[k]=unavailable end
     if #destinations==0 then fail("No configured intermediate buffer.") end
     for _,ch in ipairs(destinations) do
       if left>0 then
-        if peripheral.isPresent(ch) then
-          local n=call(ch,"pullItems",w.name,slot,left)
-          left=left-(tonumber(n) or 0)
+        if (not unavailable or not unavailable[ch]) and peripheral.isPresent(ch) then
+          local n=tonumber(call(ch,"pullItems",w.name,slot,left)) or 0
+          left=left-n
+          -- A zero transfer for this item is skipped during this drain wave.
+          -- If necessary, retry all buffers once before reporting no space.
+          if unavailable and n==0 then unavailable[ch]=true end
+        end
+      end
+    end
+    if left>0 and unavailable then
+      for _,ch in ipairs(destinations) do
+        if left>0 and unavailable[ch] and peripheral.isPresent(ch) then
+          local n=tonumber(call(ch,"pullItems",w.name,slot,left)) or 0
+          left=left-n;if n>0 then unavailable[ch]=nil end
         end
       end
     end
@@ -2506,65 +2573,171 @@ local stackable={
 }
 for i=0,5 do stackable["minecraft:planks@"..i]=64 end
 local function status(s) if s then print(s) end end
-local function runOp(op,workers,progress,onMade)
-  local rounds=op.rounds
-  local made=0
-  while rounds>0 do
-    local snap=snapshot()
-    local cap=math.min(64, math.max(1,math.floor(7*(snap.limits[op.out] or stackable[op.out] or 1)/op.count)))
-    for _,k in pairs(op.grid) do cap=math.min(cap,snap.limits[k] or 1) end
-    cap=math.max(1,cap)
-    local jobs={}
-    local prepared={}
-    local initial=workerWave(workers)
-    local ok,err=pcall(function()
-      -- Spread even a small batch across only the number of workers necessary.
-      for _,w in ipairs(workers) do
-        if rounds<=0 then break end
-        local n=math.min(cap,rounds);rounds=rounds-n
-        if next(initial[w.id]) then fail("Turtle "..w.id.." is not empty") end
-        local slots={};prepared[#prepared+1]=w
-        for i,k in pairs(op.grid) do
-          local sl=GRID[i]
-          if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
-          slots[sl]=k
-        end
-        jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count}
+-- A wave shares one real inventory snapshot, so no worker can reserve
+-- the same source stack twice. Keep all inventory moves serial and verified.
+local function batchCap(op,snap)
+  local cap=math.min(64, math.max(1,math.floor(7*(snap.limits[op.out] or stackable[op.out] or 1)/op.count)))
+  for _,k in pairs(op.grid) do cap=math.min(cap,snap.limits[k] or 1) end
+  return math.max(1,cap)
+end
+local function craftWave(assign,snap,progress,onMade)
+  local jobs,prepared,wave={}, {},{}
+  local active={}
+  for _,a in ipairs(assign) do wave[#wave+1]=a.worker;active[a.index]=(active[a.index] or 0)+1 end
+  local initial=workerWave(wave)
+  local ok,err=pcall(function()
+    for _,a in ipairs(assign) do
+      local w,op,n=a.worker,a.op,a.n
+      if next(initial[w.id]) then fail("Turtle "..w.id.." is not empty") end
+      local slots={};prepared[#prepared+1]=w
+      for i,k in pairs(op.grid) do
+        local sl=GRID[i]
+        if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
+        slots[sl]=k
       end
-      local loaded=workerWave(prepared)
-      for _,j in ipairs(jobs) do
-        local actual=loaded[j.worker.id];local slots=j.msg.slots;local n=j.msg.n
-        for i=1,16 do
-          if slots[i] then
-            if not actual[i] or key(actual[i])~=slots[i] or actual[i].count~=n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
-          elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
-        end
-      end
-    end)
-    if not ok then
-      -- None of these workers have yet received a craft command.
-      for _,w in ipairs(prepared) do pcall(drain,w) end
-      fail(tostring(err))
+      jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count,out=op.out,index=a.index}
+      if #jobs%4==0 and sleep then sleep(0) end
     end
-    progress("Crafting "..nameOf(op.out).." on "..#jobs.." turtles")
-    local replies=sendJobs(jobs)
-    local wrong
+    local loaded=workerWave(prepared)
     for _,j in ipairs(jobs) do
-      local r=replies[j.worker.id]
-      if not r or type(r.inventory)~="table" then fail("Missing worker result. Stop and inspect turtle "..j.worker.id) end
-      local amount=0
-      for _,it in pairs(r.inventory) do if key(it)==op.out then amount=amount+it.count end end
-      if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
-      drain(j.worker,r.inventory,true)
-      -- Count only verified recipe results successfully returned to storage.
-      if r.ok and amount==j.expected then
-        made=made+amount
-        if onMade then onMade(made) end
+      local actual=loaded[j.worker.id];local slots=j.msg.slots;local n=j.msg.n
+      for i=1,16 do
+        if slots[i] then
+          if not actual[i] or key(actual[i])~=slots[i] or actual[i].count~=n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
+        elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
       end
     end
-    local finished=workerWave(prepared)
-    for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
-    if wrong then fail(wrong..". Actual results returned to storage.") end
+  end)
+  if not ok then
+    -- No worker has received a craft command yet.
+    for _,w in ipairs(prepared) do pcall(drain,w) end
+    fail(tostring(err))
+  end
+  local types=0;for _ in pairs(active) do types=types+1 end
+  progress("Crafting "..types.." recipe stage(s) on "..#jobs.." turtles",{kind="active",count=#jobs})
+  local replies=sendJobs(jobs)
+  local wrong
+  local blocked,destinations={},buffers(cfg)
+  for i,j in ipairs(jobs) do
+    local r=replies[j.worker.id]
+    if not r or type(r.inventory)~="table" then fail("Missing worker result. Stop and inspect turtle "..j.worker.id) end
+    local amount=0
+    for _,it in pairs(r.inventory) do if key(it)==j.out then amount=amount+it.count end end
+    if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
+    drain(j.worker,r.inventory,true,blocked,destinations)
+    if r.ok and amount==j.expected and onMade then onMade(j.index,amount) end
+    if i%4==0 and sleep then sleep(0) end
+  end
+  local finished=workerWave(prepared)
+  for _,w in ipairs(prepared) do if next(finished[w.id]) then fail("Turtle "..w.id.." still contains items") end end
+  if wrong then fail(wrong..". Actual results returned to storage.") end
+  progress(nil,{kind="active",count=0})
+end
+local function runOp(op,workers,progress,onMade)
+  local rounds,made=op.rounds,0
+  while rounds>0 do
+    local snap=snapshot();local cap=batchCap(op,snap);local assign={}
+    for i=1,math.min(#workers,MAX_WORKERS,math.ceil(rounds/cap)) do
+      local n=math.min(rounds,cap);rounds=rounds-n
+      assign[#assign+1]={worker=workers[i],op=op,n=n,index=1}
+    end
+    craftWave(assign,snap,progress,function(_,amount) made=made+amount;if onMade then onMade(made) end end)
+  end
+end
+-- Material-lot allocation creates a dependency DAG from the existing
+-- verified sequential recipe plan. Raw stock is allocated once, and
+-- each earlier stage's outputs may be consumed only up to their quantity.
+local function planDependencies(plan,stock)
+  local lots,head,deps,alloc={},{},{},{}
+  for k,n in pairs(stock) do if n>0 then lots[k]={{left=n,total=n}};head[k]=1 end end
+  for i,op in ipairs(plan) do
+    if op.fetch then fail("Parallel direct planner cannot contain LP requests.") end
+    deps[i]={};alloc[i]={}
+    local need={}
+    for _,k in pairs(op.grid) do need[k]=(need[k] or 0)+1 end
+    for k,perRound in pairs(need) do
+      local n=perRound*op.rounds
+      local q=lots[k] or {};local at=head[k] or 1
+      local reservation={perRound=perRound,parts={}}
+      alloc[i][k]=reservation
+      while n>0 do
+        local lot=q[at]
+        if not lot then fail("Parallel material reservation failed: "..nameOf(k)) end
+        local use=math.min(n,lot.left)
+        if use>0 then
+          if lot.stage then deps[i][lot.stage]=true end
+          reservation.parts[#reservation.parts+1]={stage=lot.stage,offset=lot.total-lot.left,qty=use}
+        end
+        lot.left=lot.left-use;n=n-use
+        if lot.left==0 then at=at+1 end
+      end
+      head[k]=at
+    end
+    local q=lots[op.out] or {};lots[op.out]=q
+    local total=op.rounds*op.count
+    q[#q+1]={stage=i,left=total,total=total}
+    if not head[op.out] then head[op.out]=1 end
+    if i%128==0 and sleep then sleep(0) end
+  end
+  return deps,alloc
+end
+local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made)
+  local assign,active={},{}
+  local max=math.min(MAX_WORKERS,#workers)
+  for i,op in ipairs(plan) do
+    if #assign>=max then break end
+    if remaining[i]>0 then
+      local ready=remaining[i]
+      if alloc then
+        -- Each consumer has a distinct range of raw stock or a producer's
+        -- output. Only material already VERIFIED in storage earns credit.
+        -- This allows a dependent stage to start with a partial delivery
+        -- while the producer continues, without double-booking materials.
+        local scheduled=op.rounds-remaining[i]
+        for _,r in pairs(alloc[i]) do
+          local credit=0
+          for _,part in ipairs(r.parts) do
+            credit=credit+(part.stage and math.max(0,math.min(part.qty,(made[part.stage] or 0)-part.offset)) or part.qty)
+          end
+          ready=math.min(ready,math.max(0,math.floor(credit/r.perRound)-scheduled))
+        end
+      else
+        for dep in pairs(deps[i]) do if not complete[dep] then ready=0;break end end
+      end
+      if ready>0 then
+        local cap=batchCap(op,snap)
+        while ready>0 and remaining[i]>0 and #assign<max do
+          local n=math.min(remaining[i],ready,cap)
+          remaining[i]=remaining[i]-n;ready=ready-n
+          assign[#assign+1]={worker=workers[#assign+1],op=op,n=n,index=i}
+          active[i]=(active[i] or 0)+1
+        end
+      end
+    end
+  end
+  return assign,active
+end
+local function runParallelPlan(plan,initial,workers,progress)
+  if #plan==0 then return end
+  local deps,alloc=planDependencies(plan,initial.counts)
+  local remaining,complete,made={}, {},{}
+  for i,op in ipairs(plan) do remaining[i]=op.rounds;made[i]=0 end
+  local finished=0
+  while finished<#plan do
+    local snap=snapshot()
+    local assign,active=scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made)
+    if #assign==0 then fail("No ready recipe stage. Check dependencies and worker connections.") end
+    progress("Preparing "..#assign.." turtles for independent stages",{kind="schedule",stages=active,workers=#workers})
+    craftWave(assign,snap,progress,function(i,amount)
+      made[i]=made[i]+amount;progress(nil,{kind="made",index=i,done=made[i]})
+    end)
+    for i in pairs(active) do
+      if remaining[i]==0 then
+        assert(made[i]==plan[i].rounds*plan[i].count,"Stage output mismatch")
+        complete[i]=true;finished=finished+1
+        progress("Stage complete",{kind="complete",index=i})
+      end
+    end
   end
 end
 local function deliver(k,n,onMove)
@@ -2583,6 +2756,9 @@ local function execute(k,n,force,progress,preview)
   if sum>0 then
     w=onlineWorkers();progress(#w.." turtles ready")
   end
+  if not cfg.lp then
+    runParallelPlan(plan,snap,w,progress)
+  else
   for i,op in ipairs(plan) do
     progress("Stage "..i.."/"..#plan,{kind="stage",index=i,workers=#w})
     if op.fetch then
@@ -2592,6 +2768,7 @@ local function execute(k,n,force,progress,preview)
       runOp(op,w,progress,function(done) progress(nil,{kind="made",index=i,done=done}) end)
     end
     progress("Stage complete",{kind="complete",index=i})
+  end
   end
   progress("Moving items to output",{kind="delivery"})
   deliver(k,n,function(done) progress(nil,{kind="delivered",done=done}) end)
@@ -2705,6 +2882,7 @@ local HELP_GROUPS={
   {title="STORAGE & WORKERS",entries={
     {"storage status","Show version, recipe count, inventories and workers."},
     {"storage workers","Check each Crafty Turtle's readiness."},
+    {"storage addworkers","Add already-running Crafty Turtles, up to 64 total, without resetting storage."},
     {"storage addstores","Scan new Crystal Chests and Black Hole inventories. ALL adds detected compatible stores."},
     {"storage removestore NAME","Remove one registered source, without moving items."},
     {"storage buffersetup","Select wired ordinary LP chests as intermediate buffers; RESET restores the input-only buffer."},
@@ -2823,12 +3001,30 @@ local function renderUI()
       local w,h=d.getSize()
       local wide=w>=76 and h>=39
       local buttons={}
+      local buffered=type(d.blit)=="function"
+      local canvas={}
+      local function hex(color)
+        local n=0
+        while color>1 and n<15 do color=color/2;n=n+1 end
+        return ("0123456789abcdef"):sub(n+1,n+1)
+      end
+      if buffered then
+        for y=1,h do canvas[y]={string.rep(" ",w),string.rep(hex(C.white),w),string.rep(hex(C.black),w)} end
+      end
       local function textAt(x,y,t,fg,bg)
         if y<1 or y>h or x>w then return end
         t=tostring(t);if x<1 then t=t:sub(2-x);x=1 end
         if #t==0 then return end
-        d.setCursorPos(x,y);d.setTextColor(fg or C.white);d.setBackgroundColor(bg or C.black)
-        d.write(t:sub(1,math.max(0,w-x+1)))
+        t=t:sub(1,math.max(0,w-x+1));if #t==0 then return end
+        if buffered then
+          local r=canvas[y];local last=x+#t
+          r[1]=r[1]:sub(1,x-1)..t..r[1]:sub(last)
+          r[2]=r[2]:sub(1,x-1)..string.rep(hex(fg or C.white),#t)..r[2]:sub(last)
+          r[3]=r[3]:sub(1,x-1)..string.rep(hex(bg or C.black),#t)..r[3]:sub(last)
+        else
+          d.setCursorPos(x,y);d.setTextColor(fg or C.white);d.setBackgroundColor(bg or C.black)
+          d.write(t)
+        end
       end
       local function rect(x,y,ww,hh,bg)
         local xx=math.max(1,x);local xx2=math.min(w,x+ww-1)
@@ -2882,7 +3078,7 @@ local function renderUI()
         hit(1,h-2,w,2,"message")
         textAt(2,h,"Q Exit | S Search | H Help | I Details | M Status",C.lightGray)
       end
-      d.setBackgroundColor(C.black);d.clear()
+      if not buffered then d.setBackgroundColor(C.black);d.clear() end
       if mode=="main" then
         local r=rows[selected]
         if wide then
@@ -2983,7 +3179,7 @@ local function renderUI()
         local elapsed=math.max(0,math.floor(os.clock()-p.started))
         if p.finished then elapsed=p.finished end
         local clockText=string.format("%02d:%02d:%02d",math.floor(elapsed/3600),math.floor(elapsed/60)%60,elapsed%60)
-        pageHeader("TEKKIT  /  LIVE PRODUCTION",p.state.."   |   Elapsed "..clockText.."   |   "..p.workers.." turtles")
+        pageHeader("TEKKIT  /  LIVE PRODUCTION",p.state.."   |   Elapsed "..clockText.."   |   "..p.workers.." ready / "..(p.active or 0).." active")
         local active=p.stages[p.index]
         local goal=p.amount
         textAt(2,4,p.label,C.yellow)
@@ -2998,25 +3194,37 @@ local function renderUI()
           section(2,9,w-2,"PRODUCTION STOPPED",C.red)
           lines(2,11,w-2,math.max(1,h-15),p.note,C.white,C.black)
         elseif active then
-          section(2,9,w-2,"ACTIVE  /  STAGE "..p.index.." OF "..#p.stages)
+          section(2,9,w-2,"ACTIVE  /  STAGE "..p.index.." OF "..#p.stages..((p.activeStages and p.activeStages[p.index]) and ("  |  "..p.activeStages[p.index].." turtles") or ""))
           textAt(2,10,active.label,C.white)
           local count=countText(active.done).." / "..countText(active.goal)
           textAt(2,11,count.."  "..(active.fetch and "received" or "crafted").."  |  "..math.floor(100*active.done/math.max(1,active.goal)).."%",C.lime)
           bar(2,12,w-2,active.done,active.goal)
-          local queued=#p.stages-p.index
+          local pending={}
+          for i,st in ipairs(p.stages) do
+            if i~=p.index and not st.complete then pending[#pending+1]=i end
+          end
+          table.sort(pending,function(a,b)
+            local aa=p.activeStages and p.activeStages[a] or 0
+            local bb=p.activeStages and p.activeStages[b] or 0
+            if (aa>0)~=(bb>0) then return aa>0 end
+            return a<b
+          end)
+          local queued=#pending
           local pageSize=math.max(1,h-18)
           local pageCount=math.max(1,math.ceil(queued/pageSize))
           local page=(math.floor(elapsed/5)%pageCount)+1
-          section(2,14,w-2,"REMAINING STAGES  /  "..queued..(pageCount>1 and ("  |  Page "..page.."/"..pageCount) or ""))
+          section(2,14,w-2,"OTHER ACTIVE / REMAINING STAGES  /  "..queued..(pageCount>1 and ("  |  Page "..page.."/"..pageCount) or ""))
           local y=15
-          local start=p.index+1+(page-1)*pageSize
-          for i=start,math.min(#p.stages,start+pageSize-1) do
+          local start=1+(page-1)*pageSize
+          for j=start,math.min(#pending,start+pageSize-1) do
             if y>=h-3 then break end
-            local st=p.stages[i];local qty=countText(st.goal)
-            local bg=i%2==0 and C.gray or C.black
+            local i=pending[j];local st=p.stages[i]
+            local workers=p.activeStages and p.activeStages[i] or 0
+            local qty=countText(st.done).."/"..countText(st.goal)..(workers>0 and (" ["..workers.."T]") or "")
+            local bg=workers>0 and C.blue or (j%2==0 and C.gray or C.black)
             rect(2,y,w-2,1,bg)
-            textAt(3,y,st.label:sub(1,math.max(1,w-#qty-7)),C.white,bg)
-            textAt(w-#qty,y,qty,C.lightGray,bg)
+            textAt(3,y,(workers>0 and "* " or "  ")..st.label:sub(1,math.max(1,w-#qty-9)),C.white,bg)
+            textAt(w-#qty,y,qty,workers>0 and C.lime or C.lightGray,bg)
             y=y+1
           end
           if queued==0 then textAt(2,15,"Final recipe stage",C.lightGray) end
@@ -3097,6 +3305,17 @@ local function renderUI()
         local content=wrapText(message,w-4);local per=math.max(1,h-7);screen.messagePer=per;screen.messageCount=#content
         for i=1,per do local v=content[messageOffset+i-1];if not v then break end;textAt(3,3+i,v,C.white) end
         spread(2,h-3,w-2,3,{{"UP","messageUp",C.gray,C.white},{"DOWN","messageDown",C.gray,C.white},{"BACK","back",C.cyan,C.black}})
+      end
+      if buffered then
+        local before=screen.lastRows or {}
+        if screen.lastW~=w or screen.lastH~=h then before={} end
+        for y,r in ipairs(canvas) do
+          local old=before[y]
+          if not old or old[1]~=r[1] or old[2]~=r[2] or old[3]~=r[3] then
+            d.setCursorPos(1,y);d.blit(r[1],r[2],r[3])
+          end
+        end
+        screen.lastRows=canvas;screen.lastW=w;screen.lastH=h
       end
       screen.buttons=buttons
     end
@@ -3211,12 +3430,20 @@ local function renderUI()
                   p.stages[#p.stages+1]={label=nameOf(op.fetch or op.out),goal=op.fetch and op.qty or op.rounds*op.count,done=0,fetch=op.fetch~=nil}
                 end
                 p.state="PREPARING"
-              elseif e.kind=="stage" then p.index=e.index;p.workers=e.workers;p.state="CRAFTING"
+              elseif e.kind=="schedule" then
+                p.activeStages=e.stages;p.workers=e.workers;p.state="CRAFTING";p.index=0
+                for i in pairs(e.stages) do if p.index==0 or i<p.index then p.index=i end end
+              elseif e.kind=="stage" then p.index=e.index;p.workers=e.workers;p.state="CRAFTING";p.activeStages={}
+              elseif e.kind=="active" then p.active=e.count
               elseif e.kind=="made" then p.stages[e.index].done=math.min(p.stages[e.index].goal,e.done)
               elseif e.kind=="complete" then
-                p.completed=e.index;p.index=e.index+1
-                -- Hide completed rows; the next stage is shown when it starts.
-              elseif e.kind=="delivery" then p.state="DELIVERING";p.index=#p.stages+1
+                if not p.stages[e.index].complete then p.completed=p.completed+1;p.stages[e.index].complete=true end
+                if p.activeStages then p.activeStages[e.index]=nil end
+                if p.index==e.index then
+                  p.index=0
+                  for i in pairs(p.activeStages or {}) do if p.index==0 or i<p.index then p.index=i end end
+                end
+              elseif e.kind=="delivery" then p.state="DELIVERING";p.index=#p.stages+1;p.activeStages={}
               elseif e.kind=="delivered" then p.delivered=e.done end
             end
             local ok,v
@@ -3258,6 +3485,7 @@ local function main()
   elseif args[1]=="lpoff" then lpOff();return
   elseif args[1]=="lpclear" then lpClear();return
   elseif args[1]=="addstores" then addStores(cfg);return
+  elseif args[1]=="addworkers" then addWorkers(cfg,args[2]);return
   elseif args[1]=="buffersetup" then bufferSetup(cfg,args[2],args[3]);return
   elseif args[1]=="buffers" then bufferStatus(cfg);return
   elseif args[1]=="removestore" then removeStore(cfg,args[2]);return end
@@ -3271,11 +3499,13 @@ local function main()
     local jobs={}
     for _,w in ipairs(cfg.workers) do if peripheral.isPresent(w.name) then jobs[#jobs+1]={worker=w,msg={op="inventory"}} end end
     local replies=sendJobs(jobs,true)
+    local ready=0
     for _,w in ipairs(cfg.workers) do
       local r=replies[w.id];local st
-      if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready" end
+      if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready";ready=ready+1 end
       print(w.name.." ID "..w.id.." : "..st)
     end
+    print("Ready: "..ready.." / "..#cfg.workers.." configured; active cap "..MAX_WORKERS)
     return
   elseif args[1]=="status" then
     print("Host "..os.getComputerID().." / "..HOST_VERSION.."; "..total.." recipes")
@@ -3290,6 +3520,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
