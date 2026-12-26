@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Reliable Pipeline / 64 Workers"
+local HOST_VERSION="1.2 Preferred Storage / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -2517,7 +2517,9 @@ local function workerWave(w)
   end
   return inv
 end
--- Direct Plethora item transfer between the receiving compartment and workers.
+-- Prefer the last confirmed source chest for each exact registry item.
+-- This is only a hint; every selected source is still verified before transfer.
+local preferredSource={}
 local function moveKey(k,n,destination,toSlot,locations,onMove)
   local moved=0
   if locations then
@@ -2526,6 +2528,7 @@ local function moveKey(k,n,destination,toSlot,locations,onMove)
         local qty=math.min(n-moved,l.count)
         local got=tonumber(call(l.ch,"pushItems",destination,l.slot,qty,toSlot)) or 0
         l.count=l.count-got;moved=moved+got
+        if got>0 then preferredSource[k]=l.ch end
         if got<qty then l.count=0 end
         if moved==n then return moved end
       end
@@ -2924,30 +2927,67 @@ local function sourceNeed(assign)
   for _,a in ipairs(assign) do for _,k in pairs(a.op.grid) do need[k]=(need[k] or 0)+a.n end end
   return need
 end
-local function waveSources(index,assign)
-  local need=sourceNeed(assign);local names,seen={},{}
-  for k,n in pairs(need) do
-    local covered=0
-    for _,l in ipairs(index.loc[k] or {}) do
-      if l.count>0 then
-        covered=covered+l.count
-        if not seen[l.ch] then names[#names+1]=l.ch;seen[l.ch]=true end
-        if covered>=n then break end
+local function orderSources(loc,k,rank)
+  local preferred=preferredSource[k]
+  table.sort(loc,function(a,b)
+    if a.ch~=b.ch then
+      if a.ch==preferred then return true end
+      if b.ch==preferred then return false end
+      local ar,br=rank[a.ch] or math.huge,rank[b.ch] or math.huge
+      if ar~=br then return ar<br end
+      return a.ch<b.ch
+    end
+    return a.slot<b.slot
+  end)
+  return loc
+end
+local function waveSources(index,assign,rank)
+  local need=sourceNeed(assign);local scanned={}
+  local fresh={counts={},loc={},limits={}}
+  while true do
+    local names,selected={},{}
+    local enough=true
+    for k,n in pairs(need) do
+      local covered=fresh.counts[k] or 0
+      if covered<n then
+        enough=false
+        -- Exhaust the preferred chest before looking at another. A chest
+        -- already queued for a different ingredient is only read once.
+        local candidates=orderSources(index.loc[k] or {},k,rank)
+        for _,l in ipairs(candidates) do
+          if l.count>0 and not scanned[l.ch] then
+            covered=covered+l.count
+            if not selected[l.ch] then names[#names+1]=l.ch;selected[l.ch]=true end
+            if covered>=n then break end
+          end
+        end
       end
     end
-  end
-  local fresh=snapshot(false,names)
-  for k,n in pairs(need) do
-    if (fresh.counts[k] or 0)<n then
+    if enough then
+      for k in pairs(need) do orderSources(fresh.loc[k] or {},k,rank) end
+      return fresh
+    end
+    if #names==0 then
+      -- Cached locations were depleted or changed externally. Scan the
+      -- entire network only once known candidates have been exhausted.
       local full=snapshot()
-      if (full.counts[k] or 0)<n then fail("Stock changed: missing "..(n-(full.counts[k] or 0)).." x "..nameOf(k)) end
-      for other,qty in pairs(need) do if (full.counts[other] or 0)<qty then fail("Stock changed: missing "..(qty-(full.counts[other] or 0)).." x "..nameOf(other)) end end
+      for k,n in pairs(need) do
+        if (full.counts[k] or 0)<n then fail("Stock changed: missing "..(n-(full.counts[k] or 0)).." x "..nameOf(k)) end
+        orderSources(full.loc[k] or {},k,rank)
+      end
       index.loc=full.loc;index.limits=full.limits
       return full
     end
+    local part=snapshot(false,names)
+    mergeInventoryIndex(index,part,names)
+    for _,n in ipairs(names) do scanned[n]=true end
+    for k,n in pairs(part.counts) do fresh.counts[k]=(fresh.counts[k] or 0)+n end
+    for k,locations in pairs(part.loc) do
+      fresh.loc[k]=fresh.loc[k] or {}
+      for _,l in ipairs(locations) do fresh.loc[k][#fresh.loc[k]+1]=l end
+    end
+    for k,v in pairs(part.limits) do fresh.limits[k]=v end
   end
-  mergeInventoryIndex(index,fresh,names)
-  return fresh
 end
 local function runParallelPlan(plan,initial,workers,progress)
   if #plan==0 then return end
@@ -2955,13 +2995,14 @@ local function runParallelPlan(plan,initial,workers,progress)
   local remaining,complete,made={}, {},{}
   for i,op in ipairs(plan) do remaining[i]=op.rounds;made[i]=0 end
   local finished=0
-  local index=initial;local changed={}
+  local index=initial;local changed={};local rank={}
+  for i,name in ipairs(cfg.stores) do rank[name]=i end
   while finished<#plan do
     refreshChanged(index,changed);changed={}
     local assign,active=scheduleWave(plan,deps,remaining,complete,index,workers,alloc,made)
     if #assign==0 then fail("No ready recipe stage. Check dependencies and worker connections.") end
     progress("Finding ingredients for "..#assign.." turtles",{kind="schedule",stages=active,workers=#workers})
-    local snap=waveSources(index,assign)
+    local snap=waveSources(index,assign,rank)
     local perform=(cfg.pipelineMode=="fast" and parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
     perform(assign,snap,progress,function(i,amount)
       made[i]=made[i]+amount;progress(nil,{kind="made",index=i,done=made[i]})
