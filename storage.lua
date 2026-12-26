@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.3 Counted Recipes / 64 Workers"
+local HOST_VERSION="1.4 Central Worker Update / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -1771,7 +1771,7 @@ local function worker()
     if from==host and type(msg)=="table" and type(msg.token)=="string" then
       if msg.token==lastToken and lastReply then rednet.send(host,lastReply,PROTO)
       elseif msg.op=="ping" or msg.op=="inventory" then
-        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,counted=true,inventory=turtleInventory()},PROTO)
+        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,counted=true,build=HOST_VERSION,inventory=turtleInventory()},PROTO)
       elseif msg.op=="craft" then
         local ok,err=pcall(function()
           if not finite(msg.n) or msg.n>64 or type(msg.slots)~="table" then fail("Invalid batch") end
@@ -2576,6 +2576,225 @@ local function onlineWorkers()
   if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
   return ready
 end
+-- A wired disk drive is mounted on every attached computer by CC:Tweaked.
+-- ROM startup 1.89.2 searches network disks for startup.lua before the
+-- local startup. This boot disk updates even the original 1.2 workers.
+local updater={}
+function updater.checksum(data)
+  local a,b=1,0
+  for i=1,#data do a=(a+data:byte(i))%65521;b=(b+a)%65521
+    if i%16384==0 and sleep then sleep(0) end
+  end
+  return b*65536+a
+end
+function updater.pack(data)
+  local dict={};for i=0,255 do dict[string.char(i)]=i end
+  local nextCode=256;local w=""
+  local abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  local out={};local acc,bits,n,width=0,0,0,8
+  local function code(v)
+    while width<16 and 255+n>=2^width do width=width+1 end
+    acc=acc*2^width+v;bits=bits+width;n=n+1
+    while bits>=6 do
+      bits=bits-6;local c=math.floor(acc/2^bits);acc=acc%2^bits
+      out[#out+1]=abc:sub(c+1,c+1)
+    end
+  end
+  for i=1,#data do
+    local ch=data:sub(i,i);local wc=w..ch
+    if dict[wc] then w=wc
+    else
+      if w~="" then code(dict[w]) end
+      if nextCode<65536 then dict[wc]=nextCode;nextCode=nextCode+1 end
+      w=ch
+    end
+    if i%4096==0 and sleep then sleep(0) end
+  end
+  if w~="" then code(dict[w]) end
+  if bits>0 then local c=acc*2^(6-bits);out[#out+1]=abc:sub(c+1,c+1) end
+  return tostring(n)..":"..table.concat(out)
+end
+function updater.bootstrap(ids,host,n,checksum,packed)
+  local selected={};for _,id in ipairs(ids) do selected[#selected+1]="["..id.."]=true" end
+  local header="-- CC ME SYSTEM temporary worker update disk; do not share outside your wired network\nlocal targets={"..table.concat(selected,",").."}\nlocal host="..host.."\nlocal bytes="..n.."\nlocal expected="..checksum.."\nlocal packed="..tostring(packed).."\n"
+  return header..[=[
+local function localStartup()
+  local startup=shell.resolveProgram("/startup")
+  if startup then shell.run(startup) end
+  if fs.isDir("/startup") then
+    for _,v in ipairs(fs.list("/startup")) do
+      local p=fs.combine("/startup",v)
+      if not fs.isDir(p) then shell.run(p) end
+    end
+  end
+end
+if not turtle or not turtle.craft or not targets[os.getComputerID()] then
+  localStartup();return
+end
+local function runWorker()
+  if not fs.exists("/storage.lua") then localStartup();return end
+  while true do shell.run("/storage.lua","turtle",tostring(host));sleep(5) end
+end
+local function check(data)
+  local a,b=1,0
+  for i=1,#data do a=(a+data:byte(i))%65521;b=(b+a)%65521
+    if i%16384==0 then sleep(0) end
+  end
+  return b*65536+a
+end
+local function unpackData(enc)
+  local abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  local map={};for i=1,#abc do map[abc:sub(i,i)]=i-1 end
+  local num,data=enc:match("^(%d+):(.+)$")
+  num=tonumber(num);if not num or num<1 or num>bytes then error("Invalid packed payload") end
+  local dict={};for i=0,255 do dict[i]=string.char(i) end
+  local nextCode=256;local prev=nil;local out={};local count=0
+  local pos,acc,bits,width=1,0,0,8
+  for n=0,num-1 do
+    while width<16 and 255+n>=2^width do width=width+1 end
+    while bits<width do
+      local v=map[data:sub(pos,pos)];if not v then error("Invalid packed data") end
+      pos=pos+1;acc=acc*64+v;bits=bits+6
+    end
+    bits=bits-width;local code=math.floor(acc/2^bits);acc=acc%2^bits
+    local entry=dict[code]
+    if not entry and code==nextCode and prev then entry=prev..prev:sub(1,1) end
+    if not entry then error("Invalid packed code") end
+    count=count+#entry;if count>bytes then error("Payload too long") end
+    out[#out+1]=entry
+    if prev and nextCode<65536 then dict[nextCode]=prev..entry:sub(1,1);nextCode=nextCode+1 end
+    prev=entry
+    if n%2048==0 then sleep(0) end
+  end
+  return table.concat(out)
+end
+local ok,why=pcall(function()
+  for i=1,16 do if turtle.getItemCount(i)>0 then error("Inventory not empty; update skipped") end end
+  local dir=fs.getDir(shell.getRunningProgram())
+  local h=assert(fs.open(fs.combine(dir,"storage_update.payload"),"r"),"Update payload unavailable")
+  local data=h.readAll();h.close()
+  local source=packed and unpackData(data) or data
+  if #source~=bytes or check(source)~=expected then error("Update checksum mismatch") end
+  local compiler=load or loadstring
+  local fn,err=compiler(source,"@storage.lua");if not fn then error("Lua syntax error: "..tostring(err)) end
+  local dest="/storage.lua";local tmp="/.storage-worker-update.new";local backup="/.storage-worker-update.bak"
+  if fs.exists(tmp) then error("Old update temp file exists; inspect it first") end
+  if not fs.exists(dest) and fs.exists(backup) then fs.move(backup,dest) end
+  if fs.getFreeSpace("/")<bytes then error("Not enough local storage") end
+  local w=assert(fs.open(tmp,"w"));w.write(source);w.close()
+  local verify=assert(fs.open(tmp,"r"));local saved=verify.readAll();verify.close()
+  if #saved~=bytes or check(saved)~=expected then fs.delete(tmp);error("Local write mismatch") end
+  if fs.exists(dest) then
+    if fs.exists(backup) then fs.delete(backup) end
+    fs.move(dest,backup)
+  end
+  local moved,reason=pcall(fs.move,tmp,dest)
+  if not moved then
+    if not fs.exists(dest) and fs.exists(backup) then fs.move(backup,dest) end
+    error(reason)
+  end
+  if not shell.resolveProgram("/startup") and not fs.isDir("/startup") then
+    local st=assert(fs.open("/startup.lua","w"))
+    st.write(string.format([==[sleep(5)
+while true do
+  shell.run("storage","turtle","%d")
+  sleep(5)
+end
+]==],host))
+    st.close()
+  end
+  print("Worker updated successfully.")
+end)
+if not ok then print("Update skipped: "..tostring(why)) end
+runWorker()
+]=]
+end
+function updater.drives()
+  print("Connect a blank writable Floppy Disk in a wired Disk Drive.")
+  for _,name in ipairs(peripheral.getNames()) do
+    local ok,path=pcall(function()if disk.isPresent(name) and disk.hasData(name) then return disk.getMountPath(name) end end)
+    if ok and path then print(name.." -> "..path.." ("..tostring(fs.getFreeSpace(path)).." bytes free)") end
+  end
+end
+function updater.run(cfg,drive,selection)
+  if not drive then updater.drives();print("Usage: storage updateworkers DRIVE [ALL|COMPUTER_ID]");return end
+  local path=disk.getMountPath(drive)
+  local diskID=disk.getID(drive)
+  if not path or not disk.isPresent(drive) or not disk.hasData(drive) or fs.isReadOnly(path) then fail("Connect a blank writable data disk. Run storage updatedrives.") end
+  if #fs.list(path)~=0 then fail("Use a completely blank update disk. No existing files will be overwritten.") end
+  selection=(selection or "ALL"):upper();local id=tonumber(selection)
+  if selection~="ALL" and not id then fail("Use ALL or one worker computer ID.") end
+  local running=shell.getRunningProgram()
+  local f=assert(fs.open(running,"r"));local source=f.readAll();f.close()
+  if not source:find('Central Worker Update',1,true) and not source:find('local HOST_VERSION=',1,true) then fail("Run updateworkers from the new host program.") end
+  local ready=onlineWorkers();local targets,ids={},{}
+  for _,w in ipairs(ready) do
+    if selection=="ALL" or w.id==id then
+      targets[#targets+1]=w;ids[#ids+1]=w.id
+    end
+  end
+  if #targets==0 then fail("No selected empty, responding worker. Run storage workers.") end
+  if selection=="ALL" and #targets~=#cfg.workers then
+    print("Only "..#targets.." of "..#cfg.workers.." are empty and responding. Other workers will not be rebooted.")
+  end
+  print("Update "..#targets.." selected Crafty Turtles using the host's current storage program.")
+  print("Use only your private wired network. Stop all production first.")
+  print("The disk will temporarily contain a startup script restricted to these Turtle IDs.")
+  write("Type YES: ");if read()~="YES" then print("Cancelled.");return end
+  local sum=updater.checksum(source)
+  local payload=source;local boot=updater.bootstrap(ids,os.getComputerID(),#source,sum,false)
+  if #payload+#boot>fs.getFreeSpace(path) then
+    print("Compressing host program for floppy disk...")
+    payload=updater.pack(source);boot=updater.bootstrap(ids,os.getComputerID(),#source,sum,true)
+  end
+  if #payload+#boot>fs.getFreeSpace(path) then fail("Disk too small: need "..(#payload+#boot).." bytes. Use a larger blank data disk.") end
+  local pp=fs.combine(path,"storage_update.payload");local bp=fs.combine(path,"startup.lua")
+  local created={}
+  local function writeFile(p,data)
+    created[#created+1]=p
+    local h=assert(fs.open(p,"w"));h.write(data);h.close()
+    local h2=assert(fs.open(p,"r"));local saved=h2.readAll();h2.close()
+    if saved~=data then fail("Update disk write verification failed") end
+  end
+  local done,failed=0,{}
+  local ok,why=pcall(function()
+    writeFile(pp,payload);writeFile(bp,boot)
+    -- Only reboot configured workers whose exact IDs and empty inventory
+    -- were confirmed. Groups avoid booting 64 large Lua files at once.
+    for first=1,#targets,8 do
+      local pending={}
+      for i=first,math.min(first+7,#targets) do
+        local w=targets[i]
+        local same,actual=pcall(peripheral.call,w.name,"getID")
+        if same and actual==w.id then
+          local rebooted=pcall(peripheral.call,w.name,"reboot")
+          if rebooted then pending[w.id]=w else failed[#failed+1]=w.id end
+        else failed[#failed+1]=w.id end
+      end
+      if next(pending) then sleep(5) end
+      local deadline=os.clock()+50
+      while next(pending) and os.clock()<deadline do
+        local jobs={};for _,w in pairs(pending) do jobs[#jobs+1]={worker=w,msg={op="ping"}} end
+        for wid,r in pairs(sendJobs(jobs,true)) do
+          if pending[wid] and r.ok and r.build==HOST_VERSION and r.counted and type(r.inventory)=="table" and not next(r.inventory) then
+            pending[wid]=nil;done=done+1;print("Updated "..done.."/"..#targets.." - ID "..wid)
+          end
+        end
+        if next(pending) then sleep(2) end
+      end
+      for wid in pairs(pending) do failed[#failed+1]=wid end
+    end
+  end)
+  -- Delete only the two files created by this command, never pre-existing files.
+  for i=#created,1,-1 do
+    local p=created[i]
+    pcall(function()if disk.getMountPath(drive)==path and disk.getID(drive)==diskID and fs.exists(p) then fs.delete(p) end end)
+  end
+  if not ok then fail("Update interrupted: "..tostring(why)..". Remove the update disk and check workers.") end
+  print("Verified updated: "..done.." / "..#targets)
+  if #failed>0 then print("Not confirmed: "..table.concat(failed,", ")..". Disk startup may be disabled or unavailable at boot.") end
+  print("Remove the floppy. Run storage workers. Existing startup files are preserved.")
+end
 local function readInventoryJobs(jobs)
   local response=sendJobs(jobs,true)
   local missing={}
@@ -3288,6 +3507,8 @@ local HELP_GROUPS={
     {"storage status","Show version, recipe count, inventories and workers."},
     {"storage workers","Check each Crafty Turtle's readiness."},
     {"storage addworkers","Add already-running Crafty Turtles, up to 64 total, without resetting storage."},
+    {"storage updatedrives","List mounted wired data disks for the central update."},
+    {"storage updateworkers DRIVE [ALL|ID]","Update idle workers from the host via a blank shared floppy. Verify one worker first."},
     {"storage checkworker ID","Inspect one worker's connection and inventory without moving items."},
     {"storage pipeline safe / fast","SAFE uses established full-wave transfer plus cached storage; FAST overlaps groups. Default SAFE."},
     {"storage addstores","Scan chests, Black Hole inventories and Condensers. ALL adds compatible stores."},
@@ -3913,6 +4134,8 @@ local function main()
   elseif args[1]=="addstores" then addStores(cfg);return
   elseif args[1]=="condenser" then registerCondenser(cfg,args[2],args[3]);return
   elseif args[1]=="addworkers" then addWorkers(cfg,args[2]);return
+  elseif args[1]=="updatedrives" then updater.drives();return
+  elseif args[1]=="updateworkers" then updater.run(cfg,args[2],args[3]);return
   elseif args[1]=="pipeline" then
     local mode=args[2] and args[2]:lower()
     if not mode then print("Pipeline mode: "..(cfg.pipelineMode or "safe"));return end
@@ -3962,7 +4185,7 @@ local function main()
     for _,w in ipairs(cfg.workers) do
       local r=replies[w.id];local st
       if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready";ready=ready+1 end
-      print(w.name.." ID "..w.id.." : "..st..(r and r.counted and " + counted" or ""))
+      print(w.name.." ID "..w.id.." : "..st..(r and r.counted and " + counted" or "")..(r and r.build and " / "..r.build or ""))
     end
     print("Ready: "..ready.." / "..#cfg.workers.." configured; active cap "..MAX_WORKERS)
     return
@@ -3979,6 +4202,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,registerCondenser=registerCondenser,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,registerCondenser=registerCondenser,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,updater=updater,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end

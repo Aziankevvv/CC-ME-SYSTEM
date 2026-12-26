@@ -1,70 +1,114 @@
-"""Imports simple /ct recipes lines from CraftTweaker 1.12.2 into a data file.
-No ZenScript execution. Unsupported/NBT/stacked-ingredient recipes are skipped.
+"""Convert the real CraftTweaker recipe and display name dump to compact CC data.
+Does not execute the log. Ignores output NBT, recipe callbacks and unsupported
+ingredients; IC2 Classic shaped_* flat lists are retained in row-major order.
 """
-import argparse,re,pathlib
-p=argparse.ArgumentParser()
-p.add_argument('log',type=pathlib.Path)
-p.add_argument('-o','--output',type=pathlib.Path,default=pathlib.Path('storage_recipes.db'))
-a=p.parse_args()
-item_re=re.compile(r'<([\w.\-/]+):([\w.\-/]+)(?::(\d+|\*))?>')
+import csv, re, sys, unicodedata
+from pathlib import Path
+from collections import Counter
+
+source=Path(sys.argv[1])
+dest=Path(sys.argv[2])
+lines=source.read_text(encoding="utf-8-sig",errors="replace").splitlines()
+item_re=re.compile(r'<([\w.\-/]+):([\w.\-/]+)(?::(\d+|\*))?>',re.ASCII)
 def key(t,output=False):
- m=item_re.fullmatch(t.strip())
- if not m:raise ValueError()
- ns,it,meta=m.groups()
- if ns=='ore' and not output and meta is None:return '#'+it
- if output and (ns=='ore' or meta=='*'):raise ValueError()
- return ns+':'+it+'@'+(meta or '0')
+    m=item_re.fullmatch(t.strip())
+    if not m: raise ValueError("complex/NBT ingredient or output")
+    ns,it,meta=m.groups()
+    if ns=="ore" and not output and meta is None: return "#"+it
+    if output and (ns=="ore" or meta=="*"): raise ValueError("invalid result")
+    return ns+":"+it+"@"+(meta or "0")
 def split_top(s):
- out=[];start=0;depth=0
- for i,ch in enumerate(s):
-  if ch=='[':depth+=1
-  elif ch==']':depth-=1
-  elif ch==',' and depth==0:out.append(s[start:i].strip());start=i+1
- out.append(s[start:].strip())
- if depth:raise ValueError()
- return out
+    out=[]; start=0; depth=0
+    for i,c in enumerate(s):
+        if c=="[": depth+=1
+        elif c=="]": depth-=1
+        elif c=="," and depth==0: out.append(s[start:i].strip());start=i+1
+        if depth<0: raise ValueError("brackets")
+    if depth: raise ValueError("brackets")
+    out.append(s[start:].strip())
+    return out
 def cell(s):
- s=s.strip()
- if s=='null':return '-'
- # Only simple alternatives, no ZenScript operators or amount modifiers.
- return ','.join(key(x) for x in s.split('|'))
+    if s.strip()=="null":return (),0
+    # Counted IC2 ingredients are exact per-cell quantities. Do not guess
+    # which quantity applies when a multiplier is combined with alternatives.
+    m=re.fullmatch(r'(<[^>]+>)\s*\*\s*(\d+)',s.strip())
+    if m:
+        qty=int(m.group(2))
+        if not 1<=qty<=64:raise ValueError("ingredient count")
+        return (key(m.group(1)),),qty
+    # Deduplicate alternatives without changing the order.
+    return tuple(dict.fromkeys(key(x) for x in s.split("|"))),1
 def parse(line):
- m=re.search(r'recipes\.add(Shaped|Shapeless)\s*\((.*)\)\s*;?',line)
- if not m:return
- parts=split_top(m.group(2))
- if parts and re.fullmatch(r'"[^"]*"',parts[0]):parts.pop(0)
- if len(parts)!=2:raise ValueError()
- # Split result count only after closing >, not wildcard metadata.
- om=re.fullmatch(r'(<[^>]+>)(?:\s*\*\s*(\d+))?',parts[0].strip())
- if not om:raise ValueError()
- out=key(om.group(1),True);count=int(om.group(2) or 1)
- if not 1<=count<=64:raise ValueError()
- grid=parts[1].strip()
- if not(grid.startswith('[') and grid.endswith(']')):raise ValueError()
- slots=['-']*9
- if m.group(1)=='Shaped':
-  rows=split_top(grid[1:-1])
-  if not 1<=len(rows)<=3:raise ValueError()
-  for y,row in enumerate(rows):
-   if not(row.startswith('[') and row.endswith(']')):raise ValueError()
-   cols=split_top(row[1:-1])
-   if not 1<=len(cols)<=3:raise ValueError()
-   for x,c in enumerate(cols):slots[y*3+x]=cell(c)
- else:
-  items=split_top(grid[1:-1])
-  if not 1<=len(items)<=9:raise ValueError()
-  for i,c in enumerate(items):slots[i]=cell(c)
- if all(x=='-' for x in slots):raise ValueError()
- label=out.split(':',1)[1].split('@')[0].replace('_',' ').replace('.',' ').title()
- return '|'.join([out,str(count),label,';'.join(slots)])
-old=set(a.output.read_text(encoding='ascii').splitlines()) if a.output.exists() else set()
-added=set();skipped=0
-for line in a.log.read_text(encoding='utf-8',errors='replace').splitlines():
- if 'recipes.addShaped' not in line and 'recipes.addShapeless' not in line:continue
- try:
-  r=parse(line)
-  if r:added.add(r)
- except (ValueError,TypeError):skipped+=1
-if not added:raise SystemExit('No supported recipe lines found. Run /ct recipes in your own singleplayer world and try the generated log.')
-a.output.write_text('\n'.join(sorted(old|added))+'\n',encoding='ascii')
-print(f'Added {len(added-old)} unique recipes, {len(old|added)} total; skipped {skipped} unsupported lines.')
+    m=re.fullmatch(r'recipes\.add(Shaped|Shapeless)\s*\((.*)\)\s*;?',line.strip())
+    if not m: raise ValueError("unsupported operation")
+    parts=split_top(m.group(2))
+    if parts and re.fullmatch(r'"[^"]*"',parts[0]): parts.pop(0)
+    if len(parts)!=2: raise ValueError("callbacks, NBT or special recipe")
+    om=re.fullmatch(r'(<[^>]+>)(?:\s*\*\s*(\d+))?',parts[0].strip())
+    if not om: raise ValueError("complex/NBT output")
+    result=key(om.group(1),True); count=int(om.group(2) or 1)
+    if not 1<=count<=64: raise ValueError("output count")
+    g=parts[1].strip()
+    if not(g.startswith("[") and g.endswith("]")):raise ValueError("unsupported grid")
+    slots=[((),0)]*9
+    if m.group(1)=="Shaped":
+        rows=split_top(g[1:-1])
+        if not 1<=len(rows)<=3:raise ValueError("grid too high")
+        for y,row in enumerate(rows):
+            if not(row.startswith("[") and row.endswith("]")):raise ValueError("row")
+            cols=split_top(row[1:-1])
+            if not 1<=len(cols)<=3:raise ValueError("grid too wide")
+            for x,c in enumerate(cols):slots[3*y+x]=cell(c)
+    else:
+        items=split_top(g[1:-1])
+        if not 1<=len(items)<=9:raise ValueError("too many ingredients")
+        for i,c in enumerate(items):slots[i]=cell(c)
+    if not any(x[0] for x in slots):raise ValueError("empty recipe")
+    return result,count,tuple(c for c,q in slots),tuple(q for c,q in slots)
+def clean(t):
+    t=re.sub(r'§.', '',t)
+    t=unicodedata.normalize("NFKD",t).encode("ascii","ignore").decode()
+    return "".join(c for c in t if c.isprintable() and c not in "|;").strip()[:100]
+names={}
+for line in lines:
+    if line.startswith('"<'):
+        try:
+            row=next(csv.reader([line]))
+            if len(row)==2:
+                k=key(row[0],True); label=clean(row[1])
+                if label:names.setdefault(k,label)
+        except (ValueError,csv.Error,StopIteration):pass
+records=set()
+skipped=Counter()
+total=0
+for line in lines:
+    if not line.startswith("recipes.add"):continue
+    total+=1
+    try:records.add(parse(line))
+    except ValueError as ex:skipped[str(ex)]+=1
+if not records:raise SystemExit("No recipes")
+outputs={r[0] for r in records}
+keys=sorted(outputs|{k for r in records for c in r[2] for k in c})
+ids={k:i+1 for i,k in enumerate(keys)}
+cells=sorted({c for r in records for c in r[2] if c})
+cids={c:i+1 for i,c in enumerate(cells)}
+def b36(n):
+    s=""
+    while n:n,r=divmod(n,36);s="0123456789abcdefghijklmnopqrstuvwxyz"[r]+s
+    return s or "0"
+with dest.open("w",encoding="ascii",newline="\n") as f:
+    f.write("!TKDB2\n")
+    for k in keys:
+        label=names.get(k,"") if k in outputs else ""
+        if k in outputs and not label:label=clean(k.split(":",1)[1].split("@")[0].replace("_"," ").replace("."," ").title())
+        f.write("K|"+k+"|"+label+"\n")
+    for c in cells:f.write("C|"+",".join(b36(ids[k]) for k in c)+"\n")
+    for out,count,slots,quantities in sorted(records):
+        line="R|"+b36(ids[out])+"|"+str(count)+"|"+",".join(b36(cids[c]) if c else "0" for c in slots)
+        if max(quantities)>1:line+="|"+",".join(map(str,quantities))
+        f.write(line+"\n")
+print("Recipe lines:",total,"unique supported:",len(records),"outputs:",len(outputs),"display names:",sum(k in names for k in outputs),"keys:",len(keys),"cells:",len(cells),"file:",dest.stat().st_size,"bytes")
+print("Counted recipes:",sum(max(x[3])>1 for x in records))
+print("Skipped:",sum(skipped.values()),dict(skipped),"duplicate supported:",total-sum(skipped.values())-len(records))
+for k in sorted(outputs):
+    if k.startswith("advancedsolars:") and k.endswith("solarpanel@0"): print(k,names.get(k),sum(x[0]==k for x in records))
