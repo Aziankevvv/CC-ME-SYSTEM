@@ -1,229 +1,262 @@
-# CC ME SYSTEM für Tekkit SMP
+# CC ME SYSTEM for Tekkit SMP
 
-Ein ME-ähnliches Lagersystem mit Touchscreen, Suche, Lagerbestand, automatischer Rezeptplanung und bis zu 64 parallel arbeitenden Crafty Turtles. Für Minecraft 1.12.2, Tekkit SMP 1.0.5, CC:Tweaked 1.89.2 und Plethora 1.2.3 entwickelt.
+An ME-style storage and autocrafting system for Minecraft 1.12.2, Tekkit SMP 1.0.5, CC:Tweaked 1.89.2 and Plethora 1.2.3. It includes a touchscreen interface, searchable stock, recipe planning and up to 64 parallel Crafty Turtles.
 
-**Version 1.5**: Maximale Batch-Groessen, automatische Rueckgabe von Crafting-Resten und zentrales Worker-Update über einen gemeinsamen Floppy-Disk-Drive; 7.690 Rezeptvarianten für 6.135 unterschiedliche Items. Sonderrezepte mit mehreren Items pro Crafting-Slot (z. B. Plasma Core) werden unterstützt. Die Oberfläche im Spiel ist Englisch.
+**Version 1.5.1 — Guided Setup:** separate input/output, resource storage and intermediate buffer bank configuration. Includes the 1.5 maximum-batch crafting engine, automatic return of leftovers, central worker updates and 7,690 recipe variants for 6,135 craftable item/metadata combinations.
 
-## 1. Was du brauchst
+## 1. Hardware
 
-- Einen Advanced Computer (Host).
-- Einen Advanced Monitor, empfohlen 8 Blöcke breit × 6 Blöcke hoch.
-- Crafty Turtles oder Advanced Crafty Turtles (1–64). Sie brauchen einen Crafting Table als Upgrade; für stationäres Crafting ist kein Treibstoff erforderlich.
-- Wired Modem Blocks und Networking Cable für Host, Monitor, Turtle-Peripherie und alle kompatiblen Inventare. Die Modems müssen aktiviert sein (roter Verbindungsindikator). An jedem Computer/Turtle muss ein Wired Modem direkt erreichbar sein.
-- Mindestens ein Materiallager und eine separate Ausgabekiste. Optional weitere Zwischenlager.
-- **Für zentrale Updates:** genau einen zusätzlichen Disk Drive, ein Wired Modem und eine leere Floppy Disk (keine Musikschallplatte).
+- 1 Advanced Computer (the host).
+- 1 Advanced Monitor (recommended: 8 blocks wide by 6 blocks high).
+- 1–64 Crafty Turtles or Advanced Crafty Turtles with a crafting table upgrade. No fuel is needed for stationary crafting.
+- Wired Modem Blocks and Networking Cable for the host, monitor, turtles and compatible inventories. Activate each modem with a right-click.
+- 1 dedicated input chest and 1 separate output chest.
+- Resource storage: compatible Crystal Chests, Black Hole Units/controllers or other inventories. ProjectE Energy Condensers can also be configured as sources.
+- Optional dedicated intermediate buffer chests (recommended for large crafting orders).
+- For central updates: 1 shared Disk Drive, 1 wired modem and 1 empty writable Floppy Disk.
 
-Nutze ein eigenes, privates Kabelnetz. Verbinde keine fremden Computer mit deinem Update- oder Crafting-Netz.
+Use a private wired network. Do not connect unrelated computers or machines.
 
 ```text
 Advanced Monitor
        |
-   HOST Computer ---- Wired Network ---- Storage Chests / Black Hole Units
-                           |           --- Input / Buffer / Output
-                           |           --- Crafty Turtles 1–64
-                           |           --- Disk Drive (nur für Updates)
+   HOST Computer ---- Wired Network ---- Input chest
+                           |           --- Output chest
+                           |           --- Resource inventories
+                           |           --- Intermediate buffer bank
+                           |           --- Crafty Turtles (1–64)
+                           |           --- Disk Drive (updates only)
 ```
 
-Der Host steuert die Item-Transfers. Derselbe `storage.lua`-Code läuft auf allen Turtles im Worker-Modus. Die Rezept-Datenbank liegt **nur auf dem Host**.
+The host controls item transfers and recipe scheduling. The turtles run the same program in worker mode. Only the host needs the recipe database.
 
-## 2. Neuinstallation auf dem Host
+## 2. Install the host program
 
-1. Verbinde alle Geräte mit dem Wired Network. Aktiviere die Modems per Rechtsklick. Mit `peripherals` kannst du die erkannten Gerätenamen ansehen.
-2. Lade die folgenden Dateien auf den Host (über das Computer-Dateisystem oder per `wget`, falls HTTP/GitHub serverseitig verfügbar ist):
+1. Place the host and connect its wired modem. Connect the input and output chests first. You can connect resource inventories and buffers during setup.
+2. On the host, download both files:
 
    ```text
    wget https://raw.githubusercontent.com/Aziankevvv/CC-ME-SYSTEM/main/storage.lua storage.lua
    wget https://raw.githubusercontent.com/Aziankevvv/CC-ME-SYSTEM/main/storage_recipes.db storage_recipes.db
    ```
 
-3. Gib `id` ein und notiere die Computer-ID des Hosts, z. B. **6742**.
-4. Öffne das Setup:
+3. Run `id` and note your host computer ID. All examples below use **6742**; replace it with your own ID.
+4. Run `peripherals` to see the actual names assigned to connected devices.
 
-   ```text
-   storage setup
-   ```
+**Updating an existing installation?** Back up files outside Minecraft, replace the host program only, and keep your configuration and databases unless the database needs an update. You do not need to run setup again just to install this version. Existing 1.5 workers remain compatible. If your host program is named `startup` or `startup.lua`, use `startup` instead of `storage` in the host commands. Keep the worker program named `storage.lua`.
 
-   Wähle die separate Output-Kiste aus, anschließend deine Materiallager. Wähle die Turtles (bei einem ausschließlich eigenen Netzwerk mit `ALL`) und den Advanced Monitor. Das Setup speichert `storage_config`.
-5. Auf neuen Turtles installiere einmalig `storage.lua`. Starte den Worker mit der **ID deines eigenen Hosts**:
+## 3. Guided setup — connect storage in this order
 
-   ```text
-   storage turtle 6742
-   ```
+Run:
 
-   Damit eine erstmals installierte Turtle automatisch startet, erstelle auf ihr mit `edit startup.lua` diese Datei:
+```text
+storage setup
+```
 
-   ```lua
-   sleep(5)
-   while true do
-       shell.run("storage", "turtle", "6742")
-       sleep(5)
-   end
-   ```
+If an existing configuration is found, the wizard asks for confirmation before replacing it. Stop crafting before reconfiguring. Nothing is saved until the final confirmation.
 
-   Ersetze 6742 durch deine Host-ID. Speichere und starte die Turtle neu. Bereits eingerichtete alte Worker können mit Abschnitt 3 zentral auf den aktuellen Stand gebracht werden.
-6. Kontrolliere auf dem Host:
+### Step 1 — Input and output chests
 
-   ```text
-   storage workers
-   storage status
-   ```
+Pick the **INPUT** chest first and then the **OUTPUT** chest. Enter the number displayed in the list or the exact peripheral name.
 
-   Starte anschließend das Menü mit `storage`.
+- Input: incoming raw materials or items delivered by Logistics Pipes.
+- Output: finished orders and leftover ingredients/containers. It must not be used as a resource source.
+- Use two different inventories that can accept arbitrary items. The wizard excludes the selected input from the output list.
 
-## 3. Alle bestehenden Turtles zentral aktualisieren (ohne 64 Turtles anzuklicken)
+Example names only:
 
-> Wichtig: Erst den Host auf die neue Version bringen. Ein gewöhnliches Wired Modem kann zwar andere Computer neu starten, aber nicht deren lokale Dateien direkt überschreiben. Version 1.5 nutzt deshalb die normale **Disk-Startup-Funktion** von ComputerCraft. Das funktioniert auch mit den bisherigen 1.2-Workern, sofern das Server-Setup den gemeinsamen Disk-Startup zulässt. Ein einzelner Test ist vor dem ersten ALL-Update empfohlen.
+| Role | Example peripheral |
+|---|---|
+| Input | `binniecore:tile_machine_78` |
+| Output | `binniecore:tile_machine_77` |
 
-### A – Host aktualisieren
+### Step 2 — Item resource storage
 
-1. Warte, bis kein Crafting-Job mehr läuft, und beende das Menü.
-2. Sichere die vorhandenen Programm- und Datenbankdateien auf deinem PC. Ersetze `storage.lua` auf dem Host durch die neue Datei. **storage_config**, **storage_learned.db** und die bisherige Worker-Startup-Datei nicht löschen.
-3. Falls du die 7.690-Rezepte-Datenbank aus Version 1.3 noch nicht installiert hast, ersetze auch `storage_recipes.db`. Sie hat sich bei Version 1.5 nicht geändert.
-4. Prüfe `storage status`: Die Version muss **1.5 Maximum Craft Batches / 64 Workers** anzeigen.
+Connect and activate the modems on each resource inventory. The wizard detects inventories with compatible item-transfer methods and a readable inventory.
 
-Falls dein bisheriger Host-Code als `startup.lua` statt `storage.lua` gespeichert ist, ersetze genau diese Host-Datei; verwende in den Beispielen `startup` statt `storage`. Auf Turtles bleibt weiterhin die Worker-Datei `storage.lua`. Die Worker-Startup-Datei ist ein eigener, kleiner Starter.
+- Type `RESCAN` after connecting new devices.
+- Enter the listed numbers or exact peripheral names separated by spaces.
+- Enter `ALL` only if every listed inventory is a dedicated resource source. Leave the buffer bank disconnected until the next step if you want to use ALL safely.
+- Enter `NONE` if you only want to supply materials through the input chest for now.
+- For an MK1 Energy Condenser, enter its exact target item ID and metadata (for example `ic2:itemmisc@54` for Silver Ingot), not the fuel. An MK2 uses its supported output slots automatically.
 
-**Speicherplatz:** Die Host-Lua und die Rezept-Datenbank belegen zusammen bereits über 850 KB. Lege Sicherungen außerhalb des Minecraft-Computers ab, damit das 1-MB-Dateilimit nicht überschritten wird. `wget` überschreibt vorhandene Dateien nicht. Lösche alte Programme erst, wenn du eine gesicherte Kopie hast.
+The input and output are not listed again. Black Hole controllers must expose actual stored items, not just container blocks.
 
-### B – Gemeinsamen Disk Drive anschließen
+### Step 3 — Intermediate item buffer bank
 
-1. Platziere einen normalen **Disk Drive** irgendwo an deinem vorhandenen privaten Wired Network.
-2. Platziere/aktiviere einen Wired Modem Block am Drive und verbinde das Kabel mit demselben Netz wie die Turtles.
-3. Lege eine **komplett leere, beschreibbare Floppy Disk** ein. Verwende keine Disk mit Bankdaten, bestehenden Dateien oder Programmen.
-4. Führe auf dem Host aus:
+Connect and activate the separate buffer chests. Type `RESCAN` if they were connected after the list appeared.
 
-   ```text
-   storage updatedrives
-   ```
+Select their numbers/names, or `ALL` if every remaining listed inventory is a dedicated buffer. Choose `NONE` to use the input chest as the intermediate fallback.
 
-   Beispiel-Ausgabe: `drive_17 -> disk (125000 bytes free)`. Benutze den tatsächlich angezeigten Namen, nicht blind die Beispielnummer.
+The wizard excludes the input, output, resource sources, Black Hole inventories and condensers. Intermediate products go to the selected bank; full chests are skipped in favour of other buffers. Do not use chests that Logistics Pipes actively drains. Finished orders and leftover containers go to the separate output chest.
 
-### C – Erst eine Turtle testen
+For a large bank of consecutively numbered Binniecore compartments, you can also register the range after setup, for example:
 
-Stelle sicher, dass alle Turtles leer sind und kein Crafting läuft. Für einen Test mit Computer-ID 6939 und Drive `drive_17`:
+```text
+storage buffersetup 79 342
+storage buffers
+```
+
+Use your actual peripheral range. The input/output are excluded. This command replaces the selected buffer bank.
+
+### Step 4 — Turtles and monitor
+
+Connect the turtles and monitor to the wired network. Choose `ALL` to register all detected turtles on your private network (maximum 64), or select them individually. Select the Advanced Monitor or 0 for terminal-only use.
+
+Review the displayed configuration and type `YES` to save it to `storage_config`. Type `CANCEL` during any storage selection or decline the final confirmation to leave the prior configuration unchanged.
+
+## 4. Start the Crafty Turtles
+
+For each **new** turtle, install the worker program once:
+
+```text
+wget https://raw.githubusercontent.com/Aziankevvv/CC-ME-SYSTEM/main/storage.lua storage.lua
+```
+
+Create its automatic startup file using `edit startup.lua`:
+
+```lua
+sleep(5)
+while true do
+    shell.run("storage", "turtle", "6742")
+    sleep(5)
+end
+```
+
+Replace 6742 with your own host ID. Save and reboot the turtle. The worker reconnects after a restart. Alternatively, start it manually with `storage turtle 6742`.
+
+On the host:
+
+```text
+storage workers
+storage status
+storage plan minecraft:stick 64
+storage
+```
+
+Check that all configured workers are ready and the recipe count is 7690 (plus any manually learned recipes). Add planks to your input or resource storage and test a small order before a large one.
+
+## 5. Update all existing workers centrally
+
+You can update responding, empty workers using a shared Floppy Disk instead of opening every turtle. This is supported by the ComputerCraft disk-startup mechanism. Stop all crafting before an update.
+
+### Update the host
+
+1. Back up your existing program and database outside Minecraft. Replace the host program with the new file, preserving `storage_config` and `storage_learned.db`. Replace `storage_recipes.db` only if needed (the current 7,690-recipe database is unchanged).
+2. Run `storage status` and check the version.
+
+The program and database occupy over 850 KB combined. Avoid storing large backups on the host's default 1 MB filesystem. `wget` does not overwrite existing files; remove an old file only after backing it up.
+
+### Connect the update drive
+
+Place a standard Disk Drive with an activated wired modem on the same private network. Insert a completely empty, writable floppy (not a bank card, music disc or data disk containing files).
+
+```text
+storage updatedrives
+```
+
+Example: `drive_17 -> disk (125000 bytes free)`. Use the actual drive name.
+
+### Test one worker
+
+Use a computer ID from `storage workers`, not the suffix of its turtle peripheral. For example:
 
 ```text
 storage updateworkers drive_17 6939
 ```
 
-Bestätige mit `YES`. Der Host komprimiert seinen aktuellen Programmcode auf die Floppy Disk, legt ein temporäres Startup-Programm nur für die gewählten Computer-IDs ab, startet die ausgewählte Turtle neu und prüft, ob sie den neuen Build meldet. Das alte Programm bleibt als lokale Sicherung erhalten. Die Host-Datei wird nicht an eine andere Turtle gesendet, die nicht ausgewählt wurde.
+Confirm with `YES`. The host puts a temporary startup and program payload on the floppy, reboots the selected worker and verifies its reported build. The previous worker program is backed up. Wait for `Verified updated: 1 / 1`.
 
-Warte auf `Verified updated: 1 / 1`. Kontrolliere zusätzlich mit `storage workers`, dass diese Turtle `+ counted / 1.5 Maximum Craft Batches / 64 Workers` meldet.
-
-### D – Alle 64 auf einmal aktualisieren
+### Update all existing workers
 
 ```text
 storage updateworkers drive_17 ALL
 ```
 
-Bestätige mit `YES`. Der Host aktualisiert die zuvor als leer und erreichbar bestätigten Worker in Gruppen von acht, ohne dass du die Turtles einzeln öffnen musst. Er zeigt die bestätigte Anzahl und Computer-IDs an. Am Ende sollte `Verified updated: 64 / 64` stehen.
+Confirm with `YES`. Workers are updated in groups of eight. Check the verified count against your configured workers (for example 64/64), remove the floppy and run `storage workers`. The updater removes only its own temporary disk files.
 
-Der Host entfernt nur die beiden selbst erstellten Update-Dateien von der Disk. Entnimm trotzdem die Floppy, prüfe `storage workers` und starte erst dann wieder Crafting-Jobs.
+The previous worker program is saved as `/.storage-worker-update.bak`; its local `startup.lua` is preserved. If the single-worker test fails, do not run ALL. Remove the floppy, check that the disk is mounted on the worker, and verify that the server permits disk startup. Do not change server security settings without permission. Non-responding or non-empty workers require attention before updating.
 
-**Künftige Updates:** Neue `storage.lua` nur auf dem Host installieren, dieselbe leere Floppy einsetzen und den Update-Befehl erneut ausführen. Die Rezept-Datenbank bei Bedarf separat auf dem Host aktualisieren.
+See [CC:Tweaked 1.89.2 disk startup](https://github.com/cc-tweaked/CC-Tweaked/blob/v1.12.2-1.89.2/src/main/resources/assets/computercraft/lua/rom/startup.lua) and [wired modem remote mount support](https://github.com/cc-tweaked/CC-Tweaked/blob/v1.12.2-1.89.2/src/main/java/dan200/computercraft/shared/peripheral/modem/wired/WiredModemPeripheral.java).
 
-### Falls eine Turtle nicht aktualisiert wird
-
-- Prüfe, ob sie bei `storage workers` erscheint und leer ist. Nicht antwortende oder nicht leere Worker werden nicht neu gestartet.
-- Die Disk muss über das Kabelnetz tatsächlich von der Turtle erkannt und beim Booten gemountet werden. ComputerCraft muss den Disk-Startup erlauben (`shell.allow_disk_startup` ist standardmäßig aktiv). Serverspezifische Einschränkungen oder verspätetes Mounten können das verhindern. Ändere keine Server-Sicherheitseinstellungen ohne Zustimmung des Serverbetreibers.
-- Wenn der Einzeltest scheitert, **ALL nicht ausführen**. Entferne zuerst die Floppy. Falls Disk-Startup serverseitig nicht verfügbar ist, müssen alte Worker einmal lokal oder durch einen autorisierten Serveradministrator aktualisiert werden.
-- Die vorherige Worker-Datei wird als `/.storage-worker-update.bak` auf der jeweiligen Turtle gespeichert. Bei einem Fehler kann man sie bei gestopptem Worker nach `storage.lua` zurückkopieren. Die bestehende `startup.lua` bleibt unverändert.
-- Wenn ein Update abgebrochen wird, entferne die Floppy und kontrolliere die Turtles vor neuen Crafting-Aufträgen. Der Host akzeptiert nur eine leere Update-Disk. Verwende nötigenfalls eine neue leere Disk.
-
-Das zentrale Verfahren nutzt die [Disk-Startup-Logik von CC:Tweaked 1.89.2](https://github.com/cc-tweaked/CC-Tweaked/blob/v1.12.2-1.89.2/src/main/resources/assets/computercraft/lua/rom/startup.lua) und die [Remote-Mount-Funktion des Wired Modems](https://github.com/cc-tweaked/CC-Tweaked/blob/v1.12.2-1.89.2/src/main/java/dan200/computercraft/shared/peripheral/modem/wired/WiredModemPeripheral.java). Die Boot-Disk und 64 Worker wurden lokal simuliert; der Einzeltest auf dem tatsächlichen Server steht noch aus.
-
-## 4. Lager anschließen und erweitern
-
-Das System nutzt direkte Inventar-Transfers über Plethora. Registriere nur deine Materiallager und halte die Ausgabe getrennt.
-
-Beispiel für Filipp:
-
-| Funktion | Peripheral |
-|---|---|
-| Input / Rohstoffe | `binniecore:tile_machine_78` |
-| Output | `binniecore:tile_machine_77` |
-| Zwischenlager | `binniecore:tile_machine_79` bis `_342` |
+## 6. Expand storage after setup
 
 ```text
-storage lpoff
 storage addstores
-storage buffersetup 79 342
+storage buffersetup
 storage buffers
-storage status
-```
-
-`addstores` erkennt neue kompatible Inventare; bestätige die Auswahl. Der Bereich 79–342 ist ein Beispiel für dieses konkrete Netzwerk. Verwende bei anderen Installationen `storage buffersetup` ohne Zahlen und wähle deine eigenen Buffer. Volle Zwischenlager werden übersprungen; fertige Zwischenprodukte bleiben in registrierten Lagern und stehen für Folgeaufträge bereit.
-
-Neue, bereits gestartete Turtles hinzufügen:
-
-```text
 storage addworkers ALL
 storage workers
 ```
 
-Einen ProjectE Energy Condenser als Quelle einrichten (MK1 mit exakt konfiguriertem Zielitem, Beispiel Silver Ingot):
+Use `addstores` to discover additional compatible resource inventories. Select only your resource sources, not unrelated machines. For the interactive `buffersetup` command, first register compatible buffer chests (or use the Binniecore range command above); select their numbers in priority order, or RESET to use input only. Use `storage removestore PERIPHERAL_NAME` to remove a source from the configuration without moving its items.
+
+Register or change a ProjectE MK1 condenser target explicitly, for example:
 
 ```text
 storage condenser projecte:condenser_210 ic2:itemmisc@54
 ```
 
-Das System liest nur den vorgesehenen Condenser-Output, nicht den Brennstoff. Wenn das Zielitem wechselt, muss die Quelle neu konfiguriert werden.
+**Logistics Pipes:** Direct requests through the Request Logistics Pipe are affected by an ItemIdentifier compatibility bug in the specified pack version. Use direct wired inventory access and keep LP requests disabled (`storage lpoff` if switching from LP mode). LP crafting is not required.
 
-**Logistics Pipes:** Das direkte automatisierte Anfordern über den Request Logistics Pipe scheitert in der genannten Packversion am bekannten ItemIdentifier-Kompatibilitätsfehler. Daher direkte Lageranbindung nutzen und die LP-Anforderungsfunktion deaktiviert lassen, solange der Server-Fix fehlt. LP-Crafting ist nicht erforderlich.
+## 7. Use the interface
 
-## 5. Bedienung und Autocrafting
+Open with `storage`. Search for an item, choose a quantity and select:
 
-Öffne das Menü mit `storage`. Suche nach einem Item, wähle die Menge, dann:
-
-| Button | Bedeutung |
+| Button | What it does |
 |---|---|
-| TAKE | Vorhandenen Bestand entnehmen und nur den fehlenden Teil craften. |
-| MAKE | Gewählte Anzahl neu craften; vorhandene Zwischenprodukte können genutzt werden. |
-| PLAN | Zutaten und Abhängigkeiten berechnen, ohne Items zu bewegen. |
-| IN STOCK | Vorhandene Items anzeigen. |
-| QTY HIGH / QTY LOW | Nach Anzahl absteigend / aufsteigend sortieren. |
-| A-Z / Z-A | Alphabetisch sortieren. |
-| HELP | Befehle und Hilfe öffnen. |
+| TAKE | Withdraw existing stock; craft only the shortfall. |
+| MAKE | Craft the requested quantity anew, reusing existing ingredients/intermediates. |
+| PLAN | Calculate the recipe chain without moving items. |
+| IN STOCK | View items already in storage. |
+| CRAFTABLE | Filter to recorded recipes. |
+| QTY HIGH / QTY LOW | Sort stock by highest/lowest quantity. |
+| A-Z / Z-A | Sort alphabetically. |
+| HELP | Display available commands. |
 
-MAKE zeigt die Live-Produktion, ausstehende Rezeptstufen und die tatsächlich ausgelieferte Menge. Bei mehreren Rezeptstufen verteilt der Host unabhängige Arbeit auf verfügbare Turtles.
+MAKE opens live production progress. Independent stages can run on multiple workers; verified intermediate items are reused. The order is delivered after actual item transfers have been checked.
 
-Beispielbefehle:
+Example commands:
 
 ```text
 storage plan minecraft:stick 64
 storage craft minecraft:stick 64
 storage take minecraft:stick 64
 storage plan ic2:itemmisc@264 1
-storage craft ic2:itemmisc@264 1
-storage plan advancedsolars:ultimatesolarpanel 1
+storage plan advancedsolars:ultimatesolarpanel@0 1
 ```
 
-Plasma Core braucht 8 Magnet, 16 Advanced Alloy, 1 Plasma Cell. Jeder aktualisierte 1.5-Worker kann bis zu 16 Plasma Cores pro Auftrag herstellen, wenn alle drei Zutaten entsprechend stackbar sind. Die Batch-Groesse wird bei jedem Rezept anhand der Zutatenslots, Stack-Limits und Ausgabemenge optimiert. Aeltere Counted-Worker machen weiterhin je einen. Uebrige Zutaten und Behaelter gehen in die konfigurierte Output-Kiste (bei Filipp _77), sofern sie Platz hat. Verifizierte Zwischenprodukte bleiben in den Puffern. Nicht verifizierte Ergebnisse werden nicht als ausgeliefert gezaehlt. Bei Timeout oder voller Ausgabe bleiben nicht sicher bewegte Items in der Turtle. Die Sonderrezepte verwenden aktualisierte Worker und prüfen genaue Slotmengen. Normale Rezepte können weiterhin mit alten 1.2-Workern in Batches laufen. Die Datenbank enthält Standard-3×3-Rezepte aus dem tatsächlichen CraftTweaker-Export; NBT-, Maschinen- und andere nicht unterstützte Spezialrezepte sind nicht vollständig enthalten.
+Plasma Core requires 8 Magnet, 16 Advanced Alloy and 1 Plasma Cell. Updated 1.5 workers can craft up to 16 Plasma Cores per batch if the ingredients have sufficient stack limits. Other recipes are automatically batched according to ingredient slot quantities, stack limits and output capacity. Older counted-recipe workers craft one at a time. Leftovers return to the configured output, if space is available. If a timeout occurs or output is full, inspect retained items before retrying.
 
-## 6. Fehlerdiagnose / wichtige Befehle
+The included database is based on a real CraftTweaker recipe export. It contains standard 3×3 recipes and supported counted recipes; machine-specific, NBT-dependent and other unsupported recipes may require separate processing. No claim is made that every modded recipe works in a turtle.
 
-| Befehl | Funktion |
+## 8. Troubleshooting and commands
+
+| Command | Purpose |
 |---|---|
-| `storage help` | Alle Befehle |
-| `storage status` | Version, Rezeptanzahl, Lager, Worker |
-| `storage workers` | Online / leer / kompatibel, aktueller Build |
-| `storage checkworker 6939` | Inventar eines Workers lesen |
-| `storage addstores` | Neue Lager registrieren |
-| `storage addworkers ALL` | Bereits laufende Worker ergänzen |
-| `storage updatedrives` | Angeschlossene Data Disks auflisten |
-| `storage updateworkers drive_17 ALL` | Zentrales Worker-Update |
-| `storage pipeline safe` | Standard: geprüfter Batch-Modus |
-| `storage pipeline fast` | Experimentelles überlappendes Laden |
-| `storage recover 6939` | Nach einem abgefangenen Fehler Items einer gestoppten Turtle ins Lager zurückholen |
-| `storage recover` | Alle idle Turtles leeren; Bestätigung nötig |
+| `storage help` | Full command reference |
+| `storage status` | Version, recipe count, storage and workers |
+| `storage workers` | Worker readiness and build information |
+| `storage checkworker 6939` | Inspect an individual worker inventory |
+| `storage addstores` | Register additional resource sources |
+| `storage buffers` | List intermediate buffer destinations |
+| `storage buffersetup 79 342` | Configure a Binniecore buffer range |
+| `storage addworkers ALL` | Register newly started workers |
+| `storage updatedrives` | List connected data disks |
+| `storage updateworkers drive_17 ALL` | Central worker update |
+| `storage pipeline safe` | Default verified batch mode |
+| `storage pipeline fast` | Experimental overlapping loading |
+| `storage recover 6939` | Return items from an idle worker after inspection |
+| `storage recover` | Recover all configured idle workers; confirmation required |
 
-Bei einem Timeout oder einem nicht leeren Worker nicht einfach den Crafting-Befehl wiederholen. Prüfe zuerst den tatsächlichen Inhalt und nutze `recover` nur wenn keine Produktion läuft. Ergebnisse werden erst nach Überprüfung der tatsächlichen Transfers als geliefert gezählt.
+Never simply repeat an uncertain crafting operation after a timeout. Inspect the worker and confirm that no production is running before recovery. If a recipe is reported missing, check the installed database version and the exact item ID and metadata.
 
-## 7. Dateien
+## 9. Repository files
 
-- [storage.lua](storage.lua): gemeinsame Host-/Worker-Anwendung.
-- [storage_recipes.db](storage_recipes.db): aktuelle komprimierte Rezept-Datenbank, nur Host.
-- [startup.lua](startup.lua): Worker-Autostart-Beispiel, Host-ID anpassen.
-- [import_ct_log.py](import_ct_log.py): aktualisierter Python-Importer für einen eigenen CraftTweaker-Export; unterstützt gezählte Zutaten. Vorhandene Datenbank nicht unnötig neu generieren. In Rezepte-Importieren.bat beim Mods-Pfad Enter drücken und den CraftTweaker-Log-Pfad eingeben; der Log-Importer ergänzt die kompakte Datenbank, ohne bisherige Rezepte zu löschen.
+- [storage.lua](storage.lua): host and worker application.
+- [storage_recipes.db](storage_recipes.db): recipe database; host only.
+- [startup.lua](startup.lua): worker startup template; change the host ID.
+- [import_ct_log.py](import_ct_log.py): optional CraftTweaker recipe importer with counted ingredients.
+- [Rezepte-Importieren.bat](Rezepte-Importieren.bat): Windows recipe-import helper. Skip the mods path and enter the CraftTweaker log path when importing from a log. The log importer merges the compact database without deleting existing recipes.
 
-**Tests:** Der Planner einschließlich 64 HV Solar Arrays, 64 parallele Worker, Vorratssortierung, Condenser-Zugriff, Plasma-Core-Sonderrezepte und der zentrale Update-Ablauf mit 64 simulierten alten Workern wurden lokal getestet. Die manuelle Plasma-Core-Fertigung wurde im Spiel bestätigt. Die neue automatische Fertigung und der gemeinsame Startup-Disk-Ablauf benötigen noch einen Live-Test auf dem konkreten Minecraft-Server.
+Previous local tests covered large HV Solar Array plans, 64 simulated workers, stock sorting, condenser sources, counted Plasma Core recipes and central worker updates. A manual Plasma Core craft and a single-worker shared-disk update were confirmed in-game. Actual server performance depends on inventory and network transfers.

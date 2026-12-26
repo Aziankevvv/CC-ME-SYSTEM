@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.5 Maximum Craft Batches / 64 Workers"
+local HOST_VERSION="1.5.1 Guided Setup / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -1811,49 +1811,6 @@ end
 local function isCondenser(n)
   return type(n)=="string" and n:lower():match("^projecte:condenser[%w_]*_%d+$")~=nil
 end
-local function setup()
-  wired()
-  local stores,workers,monitors={}, {},{}
-  for _,n in ipairs(peripheral.getNames()) do
-    local m=methods(n)
-    if n:match("^turtle[_:]") and m.getID then
-      workers[#workers+1]=n
-    elseif not isCondenser(n) and m.list and m.pushItems and m.pullItems and m.size then
-      stores[#stores+1]=n
-    end
-    if m.setTextScale and m.getSize then monitors[#monitors+1]=n end
-  end
-  table.sort(stores);table.sort(workers);table.sort(monitors)
-  if #stores<2 then fail("Connect at least two inventory peripherals (storage and output).") end
-
-  if #workers==0 then fail("Connect a Crafty Turtle with an activated Wired Modem Block.") end
-  print("Only select your own dedicated inventories. LP mode is optional: storage lpsetup right.")
-  local c={stores={},workers={}}
-  c.output=choose("OUTPUT chest (not an LP provider):",stores,false)
-  for i=#stores,1,-1 do if stores[i]==c.output then table.remove(stores,i) end end
-  while #stores>0 do
-    local n=choose("A storage/provider chest (0 when done):",stores,#c.stores>0)
-    if not n then break end;c.stores[#c.stores+1]=n
-    for i=#stores,1,-1 do if stores[i]==n then table.remove(stores,i) end end
-  end
-  local ids={}
-  print("Use every detected turtle ("..#workers..") on this private network?")
-  write("Type ALL or Enter to choose individually: ")
-  local useAll=read():upper()=="ALL"
-  while #workers>0 do
-    local n=useAll and workers[1] or choose("Crafty Turtle (0 when done):",workers,#c.workers>0);if not n then break end
-    local ok,id=pcall(peripheral.call,n,"getID")
-    if not ok or type(id)~="number" then write("Computer ID for "..n..": ");id=tonumber(read()) end
-    if not id or id<0 or id~=math.floor(id) or ids[id] then fail("Invalid or duplicate turtle ID") end
-    ids[id]=true;c.workers[#c.workers+1]={name=n,id=id}
-    for i=#workers,1,-1 do if workers[i]==n then table.remove(workers,i) end end
-  end
-  c.monitor=choose("Advanced Monitor (optional):",monitors,true)
-  saveConfig(c)
-  print("Saved "..#c.workers.." turtle(s). Host ID: "..os.getComputerID())
-  print("On EACH turtle: storage turtle "..os.getComputerID())
-  print("Then on this computer: storage")
-end
 local function call(n,m,...)
   local ok,v=pcall(peripheral.call,n,m,...)
   if not ok then fail(n.." / "..m..": "..tostring(v)) end
@@ -2285,6 +2242,153 @@ local function bufferSetup(c,fromArg,toArg)
   c.strictWorkBuffers=nil
   c.workBuffer=primary
   saveConfig(c);bufferStatus(c)
+end
+local function setup()
+  wired()
+  if fs.exists(LP_PENDING) then fail("Resolve the pending LP request before setup.") end
+  if fs.exists(CONF) then
+    print("Setup replaces the existing configuration. Stop all crafting first.")
+    write("Type YES to continue (anything else cancels): ")
+    if read()~="YES" then print("Cancelled.");return end
+  end
+  local c={stores={},workers={},workBuffers={}}
+  local used={}
+  local function scan(kind)
+    local list={}
+    for _,n in ipairs(peripheral.getNames()) do
+      if not used[n] and not n:match("^turtle[_:]") then
+        local m=methods(n)
+        local lower=n:lower()
+        local blackhole=lower:find("black_hole",1,true) or lower:find("blackhole",1,true)
+        local source=kind=="resource"
+        if m.list and m.pushItems and m.size and
+          ((source and (m.pullItems or blackhole or isCondenser(n))) or
+           (not source and m.pullItems and not blackhole and not isCondenser(n))) then
+          local ok,items=pcall(peripheral.call,n,"list")
+          local valid=ok and type(items)=="table"
+          if valid and blackhole then
+            for _,it in pairs(items) do
+              local id=type(it)=="table" and it.name or ""
+              if type(id)=="string" and (id:find("black_hole_unit",1,true) or id:find("black_hole_tank",1,true)) then valid=false;break end
+            end
+          end
+          if valid and isCondenser(n) then
+            local okSize,size=pcall(peripheral.call,n,"size")
+            valid=okSize and (size==91 or size==84)
+          end
+          if valid then list[#list+1]=n end
+        end
+      end
+    end
+    table.sort(list)
+    return list
+  end
+  local function selectList(prompt,kind,single)
+    while true do
+      local list=scan(kind)
+      print(prompt.." ("..#list.." detected)")
+      for i,n in ipairs(list) do print(i..") "..n) end
+      if single then print("Enter a number or exact peripheral name.") else print("Enter numbers/names separated by spaces, ALL, or NONE.") end
+      print("RESCAN refreshes the list. CANCEL leaves configuration unchanged.")
+      write("> ")
+      local answer=read():match("^%s*(.-)%s*$")
+      local upper=answer:upper()
+      if upper=="CANCEL" then return nil end
+      if upper=="NONE" and not single then return {} end
+      if upper~="RESCAN" then
+        local chosen,seen={},{}
+        local valid=true
+        if not single and upper=="ALL" then chosen=list
+        else
+          local names={};for _,n in ipairs(list) do names[n]=true end
+          for token in answer:gmatch("%S+") do
+            local n=list[tonumber(token) or 0] or (names[token] and token)
+            if not n then valid=false;break end
+            if not seen[n] then chosen[#chosen+1]=n;seen[n]=true end
+          end
+        end
+        if valid and #chosen>0 and (not single or #chosen==1) then return chosen end
+        print("Invalid selection. Try again.")
+      end
+    end
+  end
+
+  print("STEP 1/4 - INPUT AND OUTPUT")
+  print("Select two different dedicated inventories accepting arbitrary items.")
+  local input=selectList("INPUT chest (incoming materials)", "io",true)
+  if not input then return end
+  c.workBuffer=input[1];c.stores[1]=input[1];used[input[1]]=true
+  local output=selectList("OUTPUT chest (finished products / returned items)", "io",true)
+  if not output then return end
+  c.output=output[1];used[c.output]=true
+
+  print("STEP 2/4 - RESOURCE STORAGE")
+  print("Connect/activate your source inventories now.")
+  print("Do not select the dedicated buffer bank here.")
+  print("ALL is safe only when every listed inventory is a resource source.")
+  local resources=selectList("Resource inventories", "resource",false)
+  if not resources then return end
+  for _,n in ipairs(resources) do
+    local include=true
+    if isCondenser(n) then
+      local size=call(n,"size")
+      local item
+      if size==91 then
+        print("MK1 Condenser: "..n)
+        print("Enter its actual target item ID@metadata, not fuel (Enter to skip).")
+        write("> ");item=read():match("^%s*(.-)%s*$")
+        if item=="" then include=false end
+      end
+      if include then
+        local rule=condenserRule(n,item)
+        c.condenserSources=c.condenserSources or {};c.condenserSources[n]=rule
+      end
+    end
+    if include then c.stores[#c.stores+1]=n;used[n]=true end
+  end
+
+  print("STEP 3/4 - INTERMEDIATE BUFFER BANK")
+  print("Connect/activate dedicated intermediate chests now.")
+  print("Input, output and selected resources are excluded.")
+  print("Only select inventories accepting arbitrary items, not actively drained by LP.")
+  local selected=selectList("Intermediate buffer inventories", "buffer",false)
+  if not selected then return end
+  for _,n in ipairs(selected) do c.workBuffers[#c.workBuffers+1]=n;c.stores[#c.stores+1]=n;used[n]=true end
+  -- With a dedicated bank, never spill intermediate products into resource storage.
+  c.strictWorkBuffers=#c.workBuffers>0 or nil
+
+  print("STEP 4/4 - WORKERS AND DISPLAY")
+  local workers,monitors={},{}
+  for _,n in ipairs(peripheral.getNames()) do
+    local m=methods(n)
+    if n:match("^turtle[_:]") and m.getID then workers[#workers+1]=n end
+    if m.setTextScale and m.getSize then monitors[#monitors+1]=n end
+  end
+  table.sort(workers);table.sort(monitors)
+  if #workers==0 then fail("Connect a Crafty Turtle with an activated Wired Modem Block.") end
+  print("Use every detected turtle ("..#workers..") on this private network?")
+  write("Type ALL or Enter to choose individually: ")
+  local useAll=read():upper()=="ALL"
+  if useAll and #workers>MAX_WORKERS then fail("More than 64 workers detected. Select individual workers.") end
+  local ids={}
+  while #workers>0 and #c.workers<MAX_WORKERS do
+    local n=useAll and workers[1] or choose("Crafty Turtle (0 when done):",workers,#c.workers>0)
+    if not n then break end
+    local ok,id=pcall(peripheral.call,n,"getID")
+    if not ok or type(id)~="number" or id<0 or id~=math.floor(id) or ids[id] then fail("Invalid or duplicate turtle ID: "..n) end
+    ids[id]=true;c.workers[#c.workers+1]={name=n,id=id}
+    for i=#workers,1,-1 do if workers[i]==n then table.remove(workers,i) end end
+  end
+  c.monitor=choose("Advanced Monitor (optional):",monitors,true)
+  print("Input: "..c.workBuffer.." | Output: "..c.output)
+  print("Resource sources: "..(#c.stores-1-#c.workBuffers).." | Buffer chests: "..#c.workBuffers)
+  print("Workers: "..#c.workers.." | Direct storage mode (LP requests disabled)")
+  write("Type YES to save this configuration: ")
+  if read()~="YES" then print("Cancelled. Configuration unchanged.");return end
+  saveConfig(c)
+  print("Saved. Host ID: "..os.getComputerID())
+  print("On EACH new turtle: storage turtle "..os.getComputerID())
+  print("Then on this computer: storage workers")
 end
 local function removeStore(c,name)
   if c.lp then fail("Run storage lpoff first.") end
@@ -3581,7 +3685,7 @@ local HELP_GROUPS={
     {"storage buffersetup","Select wired ordinary LP chests as intermediate buffers; RESET restores the input-only buffer."},
     {"storage buffersetup 79 342","Register present compatible Binniecore compartments 79 through 342 as the exclusive intermediate buffers."},
     {"storage buffers","Show intermediate storage priority and final output."},
-    {"storage setup","Configure output, input/storage sources, workers and monitor. Only when hardware changes."},
+    {"storage setup","Guided setup: input/output, resource storage, buffer bank, workers and monitor."},
     {"storage turtle HOST_ID","Start on each Crafty Turtle, e.g. storage turtle 6742."},
     {"storage recover","Recover items from idle turtles. Requires YES."},
   }},

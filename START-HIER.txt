@@ -1,41 +1,23 @@
-TEKKIT STORAGE - RECIPE CATALOG 2
-================================
-Aus deinem CraftTweaker-Export (Tekkit SMP):
-  8.395 Rezeptzeilen
-  7.662 unterschiedliche, unterstuetzte Rezeptvarianten
-  6.126 unterschiedliche herstellbare Item-/Metadaten-Kombinationen
-  731 nicht automatisch uebernommene Sonderrezepte (NBT, groessere
-      Crafting-Grids, spezielle Funktionen usw.)
-  2 doppelte unterstuetzte Rezeptzeilen
+CC ME SYSTEM - QUICK START
+==========================
 
-INSTALLATION
-1. Auf dem Host 6742 das storage-Programm falls noetig mit Q beenden.
-2. Die alten Dateien storage.lua und storage_recipes.db ausserhalb
-   des Minecraft-Computers sichern.
-3. NUR auf dem Host die beiden gleichnamigen Dateien durch die neuen
-   ersetzen. Beide gehoeren in dasselbe Verzeichnis.
-4. storage_config, storage_learned.db und die Turtle-Programme
-   unveraendert lassen. Kein neues setup notwendig.
-5. storage status eingeben. Erwartet: 7662 recipes (plus manuell
-   gelernte Rezepte).
-6. storage starten; SEARCH -> Ultimate Hybrid Solar Panel.
+Read README.md for the complete English installation guide.
 
-Befehl zum Testen einer Planung:
-storage plan advancedsolars:ultimatesolarpanel 1
+1. Install storage.lua and storage_recipes.db on your host computer.
+2. Run storage setup. Configure INPUT and OUTPUT first, then RESOURCE
+   STORAGE, then the INTERMEDIATE BUFFER BANK, and finally workers
+   and monitor. Type RESCAN after connecting additional inventories.
+3. Install storage.lua and the startup.lua template on new Crafty
+   Turtles. Change the example host ID (6742) to your own.
+4. On the host, run storage workers, then storage status.
+5. The supplied database contains 7690 recipe variants. Start with
+   storage plan minecraft:stick 64 and a small crafting order.
+6. Run storage to open the touch interface.
 
-Die Datenbank enthaelt die registrierten 3x3-Rezepte aus dem Export
-einschliesslich IC2/Advanced Solars, mit echten Item-IDs, Metadaten,
-OreDictionary-Verweisen und vielen Originalnamen.
-Einige spezielle Rezepte, etwa NBT- oder Maschinenrezepte, sind nicht
-mit einer Crafty Turtle automatisierbar. Deren Zwischenprodukte
-muessen im Lager vorhanden sein oder separat hergestellt werden.
-LP MAKE REQUEST ist weiterhin wegen des bekannten serverseitigen
-Kompatibilitaetsfehlers blockiert. Dieses Update repariert die
-LP-Schnittstelle nicht. LP deaktiviert lassen, bis sie repariert ist.
+Existing installations: replace the host program only for the guided
+setup update. Keep storage_config, storage_learned.db and the current
+7690-recipe database. Existing version 1.5 workers remain compatible.
+Use the central worker update instructions in README.md when needed.
 
-LOKAL GETESTET:
-- Alle 7662 Rezepte lesbar (kompakt, 641245 Bytes).
-- Advanced -> Hybrid -> Ultimate als dreistufige Rezeptplanung.
-- 4096 Sticks mit simulierten 16 Turtles, direkte Item-Transfers.
-- Alte Dateiformat-Unterstuetzung fuer gelernte Rezepte.
-Keine Live-Tests auf dem Tekkit SMP-Server.
+Use direct wired inventories for resources. LP direct request is
+affected by a compatibility bug in Tekkit SMP 1.0.5.
