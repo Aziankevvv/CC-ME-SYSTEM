@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Stock Sorting / 64 Workers"
+local HOST_VERSION="1.3 Counted Recipes / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -1724,6 +1724,11 @@ local function ingredientDescription(alts)
   return table.concat(list," / ")
 end
 local function finite(n) return type(n)=="number" and n==math.floor(n) and n>=1 and n<=4096 end
+local function slotQty(op,i) return (op.quantities and op.quantities[i]) or 1 end
+local function counted(op)
+  for _,q in pairs(op.quantities or {}) do if q>1 then return true end end
+  return false
+end
 local function methods(n) local ok,r=pcall(peripheral.getMethods,n); local s={} if ok and r then for _,m in ipairs(r) do s[m]=true end end return s end
 local function wired(side)
   for _,s in ipairs({"left","right","back","front","top","bottom"}) do
@@ -1759,21 +1764,23 @@ local function worker()
   local host=tonumber(args[2])
   if not host then fail("Usage: storage turtle HOST_ID [modem side]") end
   local side=wired(args[3])
-  term.clear();term.setCursorPos(1,1);print("TEKKIT CRAFT WORKER "..VERSION);print("ID: "..os.getComputerID());print("Host: "..host);print("Wired: "..side)
+  term.clear();term.setCursorPos(1,1);print("TEKKIT CRAFT WORKER "..VERSION.." + COUNTED");print("ID: "..os.getComputerID());print("Host: "..host);print("Wired: "..side)
   local lastToken,lastReply
   while true do
     local from,msg=rednet.receive(PROTO)
     if from==host and type(msg)=="table" and type(msg.token)=="string" then
       if msg.token==lastToken and lastReply then rednet.send(host,lastReply,PROTO)
       elseif msg.op=="ping" or msg.op=="inventory" then
-        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,inventory=turtleInventory()},PROTO)
+        rednet.send(host,{token=msg.token,ok=true,id=os.getComputerID(),version=VERSION,counted=true,inventory=turtleInventory()},PROTO)
       elseif msg.op=="craft" then
         local ok,err=pcall(function()
           if not finite(msg.n) or msg.n>64 or type(msg.slots)~="table" then fail("Invalid batch") end
+          if msg.amounts and (type(msg.amounts)~="table" or msg.n~=1) then fail("Invalid counted batch") end
           for i=1,16 do
             local item=turtle.getItemDetail(i); local wanted=msg.slots[i]
             if wanted then
-              if not item or key(item)~=wanted or turtle.getItemCount(i)~=msg.n then fail("Unexpected ingredients in slot "..i) end
+              local qty=msg.amounts and msg.amounts[i] or msg.n
+              if not finite(qty) or qty>64 or not item or key(item)~=wanted or turtle.getItemCount(i)~=qty then fail("Unexpected ingredients in slot "..i) end
             elseif item then fail("Unexpected extra item in slot "..i) end
           end
           local valid,why=turtle.craft(0);if not valid then fail(why or "No valid recipe") end
@@ -1865,10 +1872,10 @@ local function ilist(n)
 end
 local function loadDB()
   local r,labels={},{};local total=0
-  local function add(k,count,label,g)
+  local function add(k,count,label,g,quantities)
     if not (type(k)=="string" and k:match("^[%w_:%./%-]+@%d+$") and finite(count) and count<=64 and next(g)) then return false end
-    local rec={out=k,count=count,label=label,grid=g}
-    r[k]=r[k] or {};table.insert(r[k],1,rec);labels[k]=label;total=total+1
+    local rec={out=k,count=count,label=label,grid=g,quantities=quantities}
+    r[k]=r[k] or {};if counted(rec) then r[k][#r[k]+1]=rec else table.insert(r[k],1,rec) end;labels[k]=label;total=total+1
     return true
   end
   for _,path in ipairs({DB,EXTRA}) do
@@ -1894,11 +1901,17 @@ local function loadDB()
             end
             if #c==0 then invalid() end
             cells[#cells+1]=c
-          elseif p[1]=="R" and #p==4 then
+          elseif p[1]=="R" and (#p==4 or #p==5) then
             local id=num(p[2]) or 0;local k=keys[id];local n=tonumber(p[3]);local g={}
             local ss=split(p[4],",");if #ss~=9 then invalid() end
             for i=1,9 do local v=num(ss[i]);if not v then invalid() end;if v~=0 then if not cells[v] then invalid() end;g[i]=cells[v] end end
-            if not add(k,n,names[id]~="" and names[id] or nameOf(k or ""),g) then invalid() end
+            local quantities
+            if #p==5 then
+              quantities={}
+              local qs=split(p[5],",");if #qs~=9 then invalid() end
+              for i=1,9 do local q=tonumber(qs[i]);if not q or q~=math.floor(q) or q<0 or q>64 or (g[i] and q<1) or (not g[i] and q~=0) then invalid() end;if g[i] then quantities[i]=q end end
+            end
+            if not add(k,n,names[id]~="" and names[id] or nameOf(k or ""),g,quantities) then invalid() end
           else invalid() end
         end
       else
@@ -2391,8 +2404,8 @@ local function makePlan(out,n,force,snap,progress)
         if r.grid[i] then
           local signature=table.concat(r.grid[i],",")
           local g=byKey[signature]
-          if not g then g={alts=r.grid[i],slots={}};byKey[signature]=g;groups[#groups+1]=g end
-          g.slots[#g.slots+1]=i
+          if not g then g={alts=r.grid[i],slots={},qty=0};byKey[signature]=g;groups[#groups+1]=g end
+          g.slots[#g.slots+1]=i;g.qty=g.qty+slotQty(r,i)
         end
       end
       local function reserve(base,alts,wanted)
@@ -2410,7 +2423,7 @@ local function makePlan(out,n,force,snap,progress)
       end
       for _,g in ipairs(groups) do
         if not good then break end
-        local b,v=reserve(a,g.alts,rounds*#g.slots)
+        local b,v=reserve(a,g.alts,rounds*g.qty)
         if b then
           a=b;for _,i in ipairs(g.slots) do selected[i]=v end
         elseif #g.slots>1 then
@@ -2418,14 +2431,14 @@ local function makePlan(out,n,force,snap,progress)
           -- If the grouped request cannot use one variant, try slot-wise.
           last=v
           for _,i in ipairs(g.slots) do
-            local one,id=reserve(a,g.alts,rounds)
+            local one,id=reserve(a,g.alts,rounds*slotQty(r,i))
             if not one then good=false;last=id;break end
             a=one;selected[i]=id
           end
         else good=false;last=v end
       end
       if good then
-        a.ops[#a.ops+1]={out=k,count=r.count,rounds=rounds,grid=selected}
+        a.ops[#a.ops+1]={out=k,count=r.count,rounds=rounds,grid=selected,quantities=r.quantities}
         a.counts[k]=(a.counts[k] or 0)+rounds*r.count-need
         replace(st,a);vis[k]=nil;return true
       end
@@ -2462,7 +2475,7 @@ local function makePlan(out,n,force,snap,progress)
       if match then match.qty=match.qty+o.qty else merged[#merged+1]=o end
     else
       local prev=merged[#merged];local same=prev and not prev.fetch and prev.out==o.out and prev.count==o.count
-      if same then for i=1,9 do if prev.grid[i]~=o.grid[i] then same=false;break end end end
+      if same then for i=1,9 do if prev.grid[i]~=o.grid[i] or slotQty(prev,i)~=slotQty(o,i) then same=false;break end end end
       if same then prev.rounds=prev.rounds+o.rounds else merged[#merged+1]=o end
     end
   end
@@ -2558,7 +2571,7 @@ local function onlineWorkers()
   local replies=sendJobs(pings,true);local ready={}
   for _,t in ipairs(a) do
     local r=replies[t.id]
-    if #ready<MAX_WORKERS and r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]=t end
+    if #ready<MAX_WORKERS and r and r.ok and r.version==VERSION and type(r.inventory)=="table" and not next(r.inventory) then ready[#ready+1]={name=t.name,id=t.id,counted=r.counted==true} end
   end
   if #ready==0 then fail("No empty 1.2 worker responded. Update/start storage turtle HOST_ID, or recover old items.") end
   return ready
@@ -2675,8 +2688,34 @@ local function status(s) if s then print(s) end end
 -- the same source stack twice. Keep all inventory moves serial and verified.
 local function batchCap(op,snap)
   local cap=math.min(64, math.max(1,math.floor(7*(snap.limits[op.out] or stackable[op.out] or 1)/op.count)))
+  if counted(op) then return 1 end -- exact measured consumption, one special craft per worker
   for _,k in pairs(op.grid) do cap=math.min(cap,snap.limits[k] or 1) end
   return math.max(1,cap)
+end
+local function loadCraft(w,op,n,snap)
+  local slots,amounts={},nil
+  if counted(op) then
+    if not w.counted or n~=1 then fail("Counted recipe requires an updated worker") end
+    amounts={}
+  end
+  for i,k in pairs(op.grid) do
+    local sl=GRID[i];local qty=n*slotQty(op,i)
+    if moveKey(k,qty,w.name,sl,snap.loc)~=qty then fail("Transfer incomplete: "..nameOf(k)) end
+    slots[sl]=k;if amounts then amounts[sl]=qty end
+  end
+  return {op="craft",n=n,slots=slots,amounts=amounts}
+end
+local function checkResult(j,r)
+  local amount=0
+  local ingredientKeys={}
+  if j.msg.amounts then for _,k in pairs(j.msg.slots) do ingredientKeys[k]=true end end
+  local leftover=false
+  for _,it in pairs(r.inventory) do
+    local k=key(it)
+    if k==j.out then amount=amount+it.count
+    elseif ingredientKeys[k] then leftover=true end
+  end
+  return amount,r.ok and amount==j.expected and not leftover,leftover
 end
 local function craftWave(assign,snap,progress,onMade,changed)
   local jobs,prepared,wave={}, {},{}
@@ -2687,13 +2726,8 @@ local function craftWave(assign,snap,progress,onMade,changed)
     for _,a in ipairs(assign) do
       local w,op,n=a.worker,a.op,a.n
       if next(initial[w.id]) then fail("Turtle "..w.id.." is not empty") end
-      local slots={};prepared[#prepared+1]=w
-      for i,k in pairs(op.grid) do
-        local sl=GRID[i]
-        if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
-        slots[sl]=k
-      end
-      jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count,out=op.out,index=a.index}
+      prepared[#prepared+1]=w
+      jobs[#jobs+1]={worker=w,msg=loadCraft(w,op,n,snap),expected=n*op.count,out=op.out,index=a.index}
       if #jobs%4==0 and sleep then sleep(0) end
     end
     local loaded=workerWave(prepared)
@@ -2701,7 +2735,7 @@ local function craftWave(assign,snap,progress,onMade,changed)
       local actual=loaded[j.worker.id];local slots=j.msg.slots;local n=j.msg.n
       for i=1,16 do
         if slots[i] then
-          if not actual[i] or key(actual[i])~=slots[i] or actual[i].count~=n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
+          if not actual[i] or key(actual[i])~=slots[i] or actual[i].count~=(j.msg.amounts and j.msg.amounts[i] or n) then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
         elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
       end
     end
@@ -2719,11 +2753,11 @@ local function craftWave(assign,snap,progress,onMade,changed)
   for i,j in ipairs(jobs) do
     local r=replies[j.worker.id]
     if not r or type(r.inventory)~="table" then fail("Missing worker result. Stop and inspect turtle "..j.worker.id) end
-    local amount=0
-    for _,it in pairs(r.inventory) do if key(it)==j.out then amount=amount+it.count end end
-    if not r.ok or amount~=j.expected then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
+    local amount,valid,leftover=checkResult(j,r)
+    if leftover then fail("Counted recipe left original ingredients in Turtle "..j.worker.id..". Stop and inspect before recovery.") end
+    if not valid then wrong=wrong or ("Recipe/result mismatch on "..j.worker.id..": "..tostring(r.reason or amount.." / "..j.expected)) end
     drain(j.worker,r.inventory,true,blocked,destinations,changed)
-    if r.ok and amount==j.expected and onMade then onMade(j.index,amount) end
+    if valid and onMade then onMade(j.index,amount) end
     if i%4==0 and sleep then sleep(0) end
   end
   local finished=workerWave(prepared)
@@ -2827,13 +2861,7 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
           local a=assign[i];local w,op,n=a.worker,a.op,a.n
           if next(before[w.id]) then fail("Turtle "..w.id.." is not empty") end
           prepared[w.id]=w
-          local slots={}
-          for cell,k in pairs(op.grid) do
-            local sl=GRID[cell]
-            if moveKey(k,n,w.name,sl,snap.loc)~=n then fail("Transfer incomplete: "..nameOf(k)) end
-            slots[sl]=k
-          end
-          jobs[#jobs+1]={worker=w,msg={op="craft",n=n,slots=slots},expected=n*op.count,out=op.out,index=a.index}
+          jobs[#jobs+1]={worker=w,msg=loadCraft(w,op,n,snap),expected=n*op.count,out=op.out,index=a.index}
           if #jobs%4==0 then sleep(0) end
         end
         local loaded=inventory(group)
@@ -2842,7 +2870,7 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
           for i=1,16 do
             local k=j.msg.slots[i]
             if k then
-              if not actual[i] or key(actual[i])~=k or actual[i].count~=j.msg.n then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
+              if not actual[i] or key(actual[i])~=k or actual[i].count~=(j.msg.amounts and j.msg.amounts[i] or j.msg.n) then fail("Wrong ingredient loaded in Turtle "..j.worker.id) end
             elseif actual[i] then fail("Unexpected extra item in Turtle "..j.worker.id) end
           end
         end
@@ -2895,6 +2923,10 @@ local function craftPipelined(assign,snap,progress,onMade,changed)
 end
 local function runOp(op,workers,progress,onMade)
   local rounds,made=op.rounds,0
+  if counted(op) then
+    local compatible={};for _,w in ipairs(workers) do if w.counted then compatible[#compatible+1]=w end end
+    workers=compatible;if #workers==0 then fail("Update at least one Crafty Turtle for counted recipes.") end
+  end
   while rounds>0 do
     local snap=snapshot();local cap=batchCap(op,snap);local assign={}
     for i=1,math.min(#workers,MAX_WORKERS,math.ceil(rounds/cap)) do
@@ -2914,7 +2946,7 @@ local function planDependencies(plan,stock)
     if op.fetch then fail("Parallel direct planner cannot contain LP requests.") end
     deps[i]={};alloc[i]={}
     local need={}
-    for _,k in pairs(op.grid) do need[k]=(need[k] or 0)+1 end
+    for i,k in pairs(op.grid) do need[k]=(need[k] or 0)+slotQty(op,i) end
     for k,perRound in pairs(need) do
       local n=perRound*op.rounds
       local q=lots[k] or {};local at=head[k] or 1
@@ -2942,8 +2974,13 @@ local function planDependencies(plan,stock)
   return deps,alloc
 end
 local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made)
-  local assign,active={},{}
+  local assign,active,used={}, {},{}
   local max=math.min(MAX_WORKERS,#workers)
+  local function available(special)
+    -- Prefer legacy workers for normal recipes; keep capable ones available.
+    if not special then for i,w in ipairs(workers) do if i<=max and not used[i] and not w.counted then return i,w end end end
+    for i,w in ipairs(workers) do if i<=max and not used[i] and (not special or w.counted) then return i,w end end
+  end
   for i,op in ipairs(plan) do
     if #assign>=max then break end
     if remaining[i]>0 then
@@ -2967,9 +3004,10 @@ local function scheduleWave(plan,deps,remaining,complete,snap,workers,alloc,made
       if ready>0 then
         local cap=batchCap(op,snap)
         while ready>0 and remaining[i]>0 and #assign<max do
+          local wi,w=available(counted(op));if not w then break end;used[wi]=true
           local n=math.min(remaining[i],ready,cap)
           remaining[i]=remaining[i]-n;ready=ready-n
-          assign[#assign+1]={worker=workers[#assign+1],op=op,n=n,index=i}
+          assign[#assign+1]={worker=w,op=op,n=n,index=i}
           active[i]=(active[i] or 0)+1
         end
       end
@@ -3000,7 +3038,7 @@ local function refreshChanged(index,changed)
 end
 local function sourceNeed(assign)
   local need={}
-  for _,a in ipairs(assign) do for _,k in pairs(a.op.grid) do need[k]=(need[k] or 0)+a.n end end
+  for _,a in ipairs(assign) do for i,k in pairs(a.op.grid) do need[k]=(need[k] or 0)+a.n*slotQty(a.op,i) end end
   return need
 end
 local function orderSources(loc,k,rank)
@@ -3079,7 +3117,8 @@ local function runParallelPlan(plan,initial,workers,progress)
     if #assign==0 then fail("No ready recipe stage. Check dependencies and worker connections.") end
     progress("Finding ingredients for "..#assign.." turtles",{kind="schedule",stages=active,workers=#workers})
     local snap=waveSources(index,assign,rank)
-    local perform=(cfg.pipelineMode=="fast" and parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
+    local special=false;for _,a in ipairs(assign) do if counted(a.op) then special=true;break end end
+    local perform=(not special and cfg.pipelineMode=="fast" and parallel and type(parallel.waitForAll)=="function" and #assign>8) and craftPipelined or craftWave
     perform(assign,snap,progress,function(i,amount)
       made[i]=made[i]+amount;progress(nil,{kind="made",index=i,done=made[i]})
     end,changed)
@@ -3107,6 +3146,11 @@ local function execute(k,n,force,progress,preview)
   local w={}
   if sum>0 then
     w=onlineWorkers();progress(#w.." turtles ready")
+    local special=false;for _,op in ipairs(plan) do if counted(op) then special=true;break end end
+    if special then
+      local n=0;for _,worker in ipairs(w) do if worker.counted then n=n+1 end end
+      if n==0 then fail("This order needs counted recipes. Update storage.lua on at least one empty Crafty Turtle, then reboot it. Older workers still craft normal recipes.") end
+    end
   end
   if not cfg.lp then
     runParallelPlan(plan,snap,w,progress)
@@ -3260,6 +3304,7 @@ local HELP_GROUPS={
     {"storage take ITEM [QTY]","Withdraw existing stock and craft the missing amount."},
     {"storage craft ITEM [QTY]","Craft a fresh quantity; e.g. storage craft minecraft:stick 64."},
     {"storage plan ITEM [QTY]","Preview the stages without consuming items."},
+    {"COUNTED RECIPES","Stacked ingredients such as Plasma Core require an updated worker (+ counted). Older workers still run standard recipes."},
     {"storage learn LABEL","Learn one manual 3x3 recipe on the first configured turtle. Requires YES."},
     {"ITEM@META","Use registry item ID; metadata defaults to 0. Example: ic2:itemmisc@53."},
     {"I / M","Open selected item details or full status message."},
@@ -3661,7 +3706,7 @@ local function renderUI()
           list[#list+1]={"Recipe options: "..#(recipes[r.k] or {}),C.cyan}
           if recipe then
             local amounts={}
-            for _,alts in pairs(recipe.grid) do local n=ingredientDescription(alts);amounts[n]=(amounts[n] or 0)+1 end
+            for i,alts in pairs(recipe.grid) do local n=ingredientDescription(alts);amounts[n]=(amounts[n] or 0)+slotQty(recipe,i) end
             list[#list+1]={"Example recipe (per craft):",C.yellow}
             for _,n in ipairs(sorted(amounts)) do list[#list+1]={amounts[n].." x "..n,C.white} end
             list[#list+1]={"Produces "..recipe.count.." x "..r.label,C.lime}
@@ -3917,7 +3962,7 @@ local function main()
     for _,w in ipairs(cfg.workers) do
       local r=replies[w.id];local st
       if not r then st="offline/not running" elseif r.version~=VERSION then st="old worker version" elseif type(r.inventory)~="table" then st="inventory unavailable" elseif next(r.inventory) then st="not empty" else st="ready";ready=ready+1 end
-      print(w.name.." ID "..w.id.." : "..st)
+      print(w.name.." ID "..w.id.." : "..st..(r and r.counted and " + counted" or ""))
     end
     print("Ready: "..ready.." / "..#cfg.workers.." configured; active cap "..MAX_WORKERS)
     return
