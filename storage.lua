@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Preferred Storage / 64 Workers"
+local HOST_VERSION="1.2 Condenser Sources / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -1793,6 +1793,9 @@ local function choose(prompt,list,optional)
   if optional then print("0) None / done") end
   while true do write("> ");local n=tonumber(read()); if n==0 and optional then return nil end;if n and list[n] then return list[n] end;print("Choose a listed number.") end
 end
+local function isCondenser(n)
+  return type(n)=="string" and n:lower():match("^projecte:condenser[%w_]*_%d+$")~=nil
+end
 local function setup()
   wired()
   local stores,workers,monitors={}, {},{}
@@ -1800,7 +1803,7 @@ local function setup()
     local m=methods(n)
     if n:match("^turtle[_:]") and m.getID then
       workers[#workers+1]=n
-    elseif m.list and m.pushItems and m.pullItems and m.size then
+    elseif not isCondenser(n) and m.list and m.pushItems and m.pullItems and m.size then
       stores[#stores+1]=n
     end
     if m.setTextScale and m.getSize then monitors[#monitors+1]=n end
@@ -1841,8 +1844,24 @@ local function call(n,m,...)
   if not ok then fail(n.." / "..m..": "..tostring(v)) end
   return v
 end
+local cfg,recipes,labels,total
 local function ilist(n)
-  local v=call(n,"list");if type(v)~="table" then fail("Inventory not accessible: "..n) end;return v
+  local v=call(n,"list");if type(v)~="table" then fail("Inventory not accessible: "..n) end
+  if isCondenser(n) then
+    -- ProjectE's lock slot is separate from the automated inventory.
+    -- MK1 has 91 mixed slots: only the explicitly configured target is stock.
+    -- MK2 has 42 input + 42 output slots: only slots 43..84 are stock.
+    local rule=cfg and cfg.condenserSources and cfg.condenserSources[n]
+    local result={}
+    if not rule then return result end
+    for slot,it in pairs(v) do
+      if type(slot)=="number" and type(it)=="table" and plain(it) and type(it.name)=="string" and
+        ((rule.size==91 and slot>=1 and slot<=91 and key(it)==rule.item) or
+         (rule.size==84 and slot>=43 and slot<=84)) then result[slot]=it end
+    end
+    return result
+  end
+  return v
 end
 local function loadDB()
   local r,labels={},{};local total=0
@@ -1901,7 +1920,7 @@ local function loadDB()
   catalogNames=labels
   return r,labels,total
 end
-local cfg,recipes,labels,total
+
 -- LP typed-object methods are only used through the directly attached request pipe.
 -- makeRequest(false) can use both Craft and Provide in this LP release.
 -- A physical Firewall that blocks Crafting is mandatory. The API guard checks
@@ -2022,6 +2041,7 @@ end
 -- Only auto-select the user's named storage types, never arbitrary machines.
 local function bulkStorageType(name)
   local n=name:lower()
+  if isCondenser(name) then return true end
   return n:find("ironchest",1,true) or n:find("crystal_chest",1,true)
       or n:find("crystalchest",1,true) or n:find("black_hole",1,true)
       or n:find("blackhole",1,true)
@@ -2045,13 +2065,48 @@ local function newStores(c)
               end
             end
           end
-          if valid then good[#good+1]=name else skipped[#skipped+1]=name.." (lists containers, not contents)" end
+          if isCondenser(name) then
+            local sizeOK,size=pcall(peripheral.call,name,"size")
+            if not sizeOK or (size~=91 and size~=84) then
+              valid=false;skipped[#skipped+1]=name.." (unknown Condenser inventory layout)"
+            end
+          end
+          if valid then good[#good+1]=name elseif not isCondenser(name) then skipped[#skipped+1]=name.." (lists containers, not contents)" end
         else skipped[#skipped+1]=name.." (list failed)" end
       else skipped[#skipped+1]=name.." (missing list/pushItems/size)" end
     end
   end
   table.sort(good);table.sort(skipped)
   return good,skipped
+end
+-- Only opt into a verified ProjectE automation layout. This never pushes
+-- raw or finished items into a condenser, and never accesses the GUI lock.
+local function condenserRule(name,item)
+  if not isCondenser(name) then fail("Select a ProjectE Energy Condenser peripheral.") end
+  local m=methods(name)
+  if not (m.list and m.pushItems and m.size) then fail("Condenser inventory not accessible: "..name) end
+  local size=call(name,"size")
+  if size~=91 and size~=84 then fail("Unsupported Condenser inventory layout: "..tostring(size)) end
+  if size==91 then
+    if not item or not item:match("^[%w_:%./%-]+@%d+$") then
+      fail("MK1 needs the exact target item ID@metadata (e.g. ic2:itemmisc@54).")
+    end
+    return {size=size,item=item}
+  end
+  return {size=size}
+end
+local function registerCondenser(c,name,item)
+  if c.lp then fail("Run storage lpoff first. Direct stores cannot be added in LP mode.") end
+  if fs.exists(LP_PENDING) then fail("Resolve the pending LP request first.") end
+  if name==c.output or name==(c.workBuffer or c.stores[1]) then fail("Condenser cannot be input/output buffer.") end
+  for _,n in ipairs(c.workBuffers or {}) do if n==name then fail("Condenser cannot be an intermediate buffer.") end end
+  local rule=condenserRule(name,item)
+  c.condenserSources=c.condenserSources or {};c.condenserSources[name]=rule
+  local exists=false;for _,n in ipairs(c.stores) do if n==name then exists=true;break end end
+  if not exists then c.stores[#c.stores+1]=name end
+  saveConfig(c)
+  print("Condenser registered as source only: "..name)
+  if rule.item then print("Target: "..rule.item.." (set again if you change the target)") else print("MK2 output slots 43-84 only") end
 end
 local function addStores(c)
   if c.lp then fail("Run storage lpoff first. Direct stores cannot be added in LP mode.") end
@@ -2067,7 +2122,7 @@ local function addStores(c)
   for i,name in ipairs(list) do print(i..") "..name) end
   for _,name in ipairs(skipped) do print("SKIP "..name) end
   if #list==0 then print("No additional compatible storage found.");return end
-  print("Only add YOUR Crystal Chests and Black Hole inventories.")
+  print("Only add YOUR chests, Black Hole inventories and Condensers.")
   write("Type ALL or numbers separated by spaces (CANCEL): ")
   local input=read():upper():match("^%s*(.-)%s*$")
   if input=="CANCEL" or input=="" then print("Cancelled.");return end
@@ -2084,9 +2139,30 @@ local function addStores(c)
   end
   if #chosen==0 then print("Cancelled.");return end
   c.workBuffer=buffer
-  for _,name in ipairs(chosen) do c.stores[#c.stores+1]=name end
+  local added=0
+  for _,name in ipairs(chosen) do
+    if isCondenser(name) then
+      local size=call(name,"size")
+      local item
+      if size==91 then
+        print("MK1 Condenser: "..name)
+        local items={};for _,it in pairs(call(name,"list")) do if type(it)=="table" and plain(it) and type(it.name)=="string" then local k=key(it);items[k]=(items[k] or 0)+it.count end end
+        local keys=sorted(items)
+        for i,k in ipairs(keys) do print(i..") "..k.." x "..items[k]) end
+        print("Choose the actual target/output item, NOT fuel.")
+        write("Number or itemID@metadata (Enter to skip): ")
+        local answer=read():match("^%s*(.-)%s*$")
+        item=keys[tonumber(answer) or 0] or answer
+      end
+      if size==84 or (size==91 and item and item~="") then
+        local rule=condenserRule(name,item)
+        c.condenserSources=c.condenserSources or {};c.condenserSources[name]=rule
+        c.stores[#c.stores+1]=name;added=added+1
+      else print("Skipped Condenser: "..name) end
+    else c.stores[#c.stores+1]=name;added=added+1 end
+  end
   saveConfig(c)
-  print("Added "..#chosen.." storage inventories.")
+  print("Added "..added.." storage inventories.")
   print("Total "..#c.stores.." | Output unchanged | Workers "..#c.workers)
   print("Run storage to view stock. Run addstores again for newly connected inventories.")
 end
@@ -2104,7 +2180,7 @@ local function buffers(c)
   local registered={}
   for _,n in ipairs(c.stores) do registered[n]=true end
   local function add(n)
-    if n and n~=c.output and registered[n] and not seen[n] then
+    if n and not isCondenser(n) and n~=c.output and registered[n] and not seen[n] then
       result[#result+1]=n;seen[n]=true
     end
   end
@@ -2195,7 +2271,7 @@ local function removeStore(c,name)
   if name==(c.workBuffer or c.stores[1]) or name==c.output then fail("Input/output cannot be removed here.") end
   for _,n in ipairs(c.workBuffers or {}) do if n==name then fail("Remove from intermediate buffers first: storage buffersetup") end end
   for i,v in ipairs(c.stores) do
-    if v==name then table.remove(c.stores,i);saveConfig(c);print("Removed "..name.." from configuration. No items moved.");return end
+    if v==name then table.remove(c.stores,i);if c.condenserSources then c.condenserSources[name]=nil end;saveConfig(c);print("Removed "..name.." from configuration. No items moved.");return end
   end
   fail("Storage not configured: "..name)
 end
@@ -3161,7 +3237,8 @@ local HELP_GROUPS={
     {"storage addworkers","Add already-running Crafty Turtles, up to 64 total, without resetting storage."},
     {"storage checkworker ID","Inspect one worker's connection and inventory without moving items."},
     {"storage pipeline safe / fast","SAFE uses established full-wave transfer plus cached storage; FAST overlaps groups. Default SAFE."},
-    {"storage addstores","Scan new Crystal Chests and Black Hole inventories. ALL adds detected compatible stores."},
+    {"storage addstores","Scan chests, Black Hole inventories and Condensers. ALL adds compatible stores."},
+    {"storage condenser NAME ITEM@META","Register or change Condenser output source. MK1 requires target; MK2 output only."},
     {"storage removestore NAME","Remove one registered source, without moving items."},
     {"storage buffersetup","Select wired ordinary LP chests as intermediate buffers; RESET restores the input-only buffer."},
     {"storage buffersetup 79 342","Register present compatible Binniecore compartments 79 through 342 as the exclusive intermediate buffers."},
@@ -3763,6 +3840,7 @@ local function main()
   elseif args[1]=="lpoff" then lpOff();return
   elseif args[1]=="lpclear" then lpClear();return
   elseif args[1]=="addstores" then addStores(cfg);return
+  elseif args[1]=="condenser" then registerCondenser(cfg,args[2],args[3]);return
   elseif args[1]=="addworkers" then addWorkers(cfg,args[2]);return
   elseif args[1]=="pipeline" then
     local mode=args[2] and args[2]:lower()
@@ -3830,6 +3908,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,registerCondenser=registerCondenser,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
