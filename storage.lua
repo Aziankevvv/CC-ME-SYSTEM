@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Condenser Sources / 64 Workers"
+local HOST_VERSION="1.2 Stock Sorting / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -3178,7 +3178,9 @@ local function modLabel(k)
   if ns:match("^projectred%-") then return "ProjectRed",ns end
   return modNames[ns] or ns,ns
 end
-local function itemRows(snap,filter,query,recipes,labels)
+local SORT_MODES={"HIGH","LOW","AZ","ZA"}
+local SORT_LABELS={HIGH="QTY HIGH",LOW="QTY LOW",AZ="A-Z",ZA="Z-A"}
+local function itemRows(snap,filter,query,recipes,labels,sortMode)
   local all,base,counts,variantCounts={},{},{},{}
   for k in pairs(recipes) do all[k]=true end
   for k in pairs(snap.counts) do all[k]=true end
@@ -3215,8 +3217,14 @@ local function itemRows(snap,filter,query,recipes,labels)
     end
   end
   table.sort(rows,function(a,b)
-    if a.label~=b.label then return a.label<b.label end
-    if a.mod~=b.mod then return a.mod<b.mod end
+    if a.count~=b.count then
+      if sortMode=="HIGH" then return a.count>b.count end
+      if sortMode=="LOW" then return a.count<b.count end
+    end
+    local al,bl=a.label:lower(),b.label:lower()
+    if al~=bl then if sortMode=="ZA" then return al>bl else return al<bl end end
+    local am,bm=a.mod:lower(),b.mod:lower()
+    if am~=bm then return am<bm end
     return a.k<b.k
   end)
   return rows
@@ -3230,6 +3238,7 @@ local HELP_GROUPS={
     {"PLAN","Calculate the recipe chain without moving items."},
     {"SEARCH / QTY","Use the touch keyboard or the computer keyboard."},
     {"REFRESH","Scan inventories again. Tap an item for its identity."},
+    {"SORT / O","Sort by quantity high/low or name A-Z/Z-A. IN STOCK hides empty items. No rescan needed."},
   }},
   {title="STORAGE & WORKERS",entries={
     {"storage status","Show version, recipe count, inventories and workers."},
@@ -3330,13 +3339,14 @@ local function renderUI()
   end
   local query,filter,amount,selected,first,message="", "ALL",1,1,1,"Ready - select an item"
   local rows,stockTypes={},0
+  local sortMode,sortExplicit="AZ",false
   local snap=snapshot(true)
   local mode,editValue,helpPage,helpOffset,messageOffset="main","",1,1,1
   local dirty=true
   local production,refreshAfterOrder
   local function rebuild(reset)
     local old=rows[selected] and rows[selected].k
-    rows=itemRows(snap,filter,query,recipes,labels)
+    rows=itemRows(snap,filter,query,recipes,labels,sortMode)
     stockTypes=0
     local unique={}
     for k,n in pairs(snap.counts) do if n>0 then unique[k]=true end end
@@ -3431,7 +3441,7 @@ local function renderUI()
         textAt(2,h-2,active and "ATTENTION" or "STATUS",active and C.white or C.cyan,bg)
         textAt(2,h-1,message,C.white,bg)
         hit(1,h-2,w,2,"message")
-        textAt(2,h,"Q Exit | S Search | H Help | I Details | M Status",C.lightGray)
+        textAt(2,h,"Q Exit | S Search | O Sort | H Help | I Details | M Status",C.lightGray)
       end
       if not buffered then d.setBackgroundColor(C.black);d.clear() end
       if mode=="main" then
@@ -3456,6 +3466,11 @@ local function renderUI()
           local top=12;local bottom=h-7
           section(2,top,left-1,"ITEM CATALOG   /   "..filter)
           textAt(3,top+1,"Search: "..(query~="" and query or "all").."  |  "..countText(#rows).." results",C.lightGray)
+          local sorts={}
+          for _,k in ipairs(SORT_MODES) do
+            sorts[#sorts+1]={SORT_LABELS[k],"sort:"..k,sortMode==k and C.cyan or C.gray,sortMode==k and C.black or C.white}
+          end
+          spread(2,top+2,left-1,1,sorts)
           section(2,top+3,left-1,"ITEM / MOD                     STOCK")
           local rowH=2
           local per=math.max(1,math.floor((bottom-top-3)/rowH))
@@ -3504,7 +3519,9 @@ local function renderUI()
         else
           pageHeader("TEKKIT  /  STORAGE","Recipes "..total.." | Stores "..#cfg.stores.." | Workers "..#cfg.workers)
           spread(1,3,w,1,{{"ALL","all",filter=="ALL" and C.cyan or C.gray,C.black},{"STOCK","stock",filter=="STOCK" and C.cyan or C.gray,C.black},{"CRAFT","craftfilter",filter=="CRAFT" and C.cyan or C.gray,C.black},{"SEARCH","search",C.blue,C.white},{"REF","refresh",C.gray,C.white},{"HELP","help",C.orange,C.black}})
-          textAt(2,4,filter.." / "..(query~="" and query or "all items"),C.cyan)
+          local sortW=math.min(w,16)
+          textAt(2,4,(filter.." / "..(query~="" and query or "all items")):sub(1,math.max(0,w-sortW-2)),C.cyan)
+          btn(w-sortW+1,4,sortW,1,"SORT "..SORT_LABELS[sortMode],"sortCycle",C.cyan,C.black)
           local per=math.max(1,h-11);screen.per=per
           for i=1,per do
             local idx=first+i-1;local a=rows[idx];if not a then break end
@@ -3520,7 +3537,7 @@ local function renderUI()
           spread(1,h-3,w,1,{{"TAKE","take",C.lime,C.black},{"MAKE","make",C.orange,C.black},{"PLAN","plan",C.cyan,C.black},{"DETAILS","details",C.blue,C.white}})
           spread(1,h-2,w,1,{{"< PREV","prev",C.gray,C.white},{"NEXT >","next",C.gray,C.white},{"HELP","help",C.orange,C.black}})
           textAt(1,h-1,message,message:find("^ERROR:") and C.red or C.yellow);hit(1,h-1,w,1,"message")
-          textAt(1,h,"Q Exit | S Search | H Help | I ID | M Msg",C.lightGray)
+          textAt(1,h,"Q Exit | S Search | O Sort | H Help | I ID | M Msg",C.lightGray)
         end
       elseif mode=="production" then
         local p=production
@@ -3706,7 +3723,7 @@ local function renderUI()
         elseif a==keys.right and mode=="help" then action="helpNext" end
       else
         if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.h then action="help"
-        elseif a==keys.i then action="details" elseif a==keys.m then action="message" elseif a==keys.enter then action="take"
+        elseif a==keys.o then action="sortCycle" elseif a==keys.i then action="details" elseif a==keys.m then action="message" elseif a==keys.enter then action="take"
         elseif a==keys.up or a==keys.down then
           selected=math.max(1,math.min(#rows,selected+(a==keys.up and -1 or 1)))
           local per=visiblePer(ss);if selected<first then first=selected elseif selected>=first+per then first=selected-per+1 end;dirty=true
@@ -3736,7 +3753,16 @@ local function renderUI()
           dirty=true
         end
       elseif action=="back" then mode="main"
-      elseif action=="all" or action=="stock" or action=="craftfilter" then filter=action=="craftfilter" and "CRAFT" or action:upper();rebuild(true)
+      elseif action=="all" or action=="stock" or action=="craftfilter" then
+        filter=action=="craftfilter" and "CRAFT" or action:upper()
+        if not sortExplicit then sortMode=filter=="STOCK" and "HIGH" or "AZ" end
+        rebuild(true)
+      elseif action=="sortCycle" then
+        for i,k in ipairs(SORT_MODES) do if k==sortMode then sortMode=SORT_MODES[i%#SORT_MODES+1];break end end
+        sortExplicit=true;rebuild(true);message="Sorted: "..SORT_LABELS[sortMode]
+      elseif action:find("^sort:") then
+        local k=action:sub(6)
+        if SORT_LABELS[k] then sortMode=k;sortExplicit=true;rebuild(true);message="Sorted: "..SORT_LABELS[sortMode] end
       elseif action=="search" then mode="search";editValue=query
       elseif action=="qty" then mode="qty";editValue=tostring(amount)
       elseif action:find("^char:") then inputChar(action:sub(6))
