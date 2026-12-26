@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.5.1 Guided Setup / 64 Workers"
+local HOST_VERSION="1.6 Crafting Queue / 64 Workers"
 local MAX_WORKERS=64
 local MAX_ORDER=100000
 local LP_PENDING="storage_lp_pending"
@@ -2600,7 +2600,7 @@ local function makePlan(out,n,force,snap,progress)
       if same then prev.rounds=prev.rounds+o.rounds else merged[#merged+1]=o end
     end
   end
-  return merged
+  return merged,nil,s.counts
 end
 local tokenCounter=0
 local function token()
@@ -3557,6 +3557,68 @@ local function execute(k,n,force,progress,preview)
   deliver(k,n,function(done) progress(nil,{kind="delivered",done=done}) end)
   return "Delivered "..n.." x "..nameOf(k)
 end
+-- Build a single dependency graph for all orders. Each plan consumes a
+-- virtual stock snapshot; reserve the requested final products before
+-- planning the next order. Only excess intermediary items may be reused.
+-- One scheduler owns all workers and all transfers; never run two execute()
+-- calls concurrently (they would independently claim the same stock).
+local queueEngine={max=32}
+function queueEngine.plan(orders,snap,progress,canCount)
+  if type(orders)~="table" or #orders<1 or #orders>queueEngine.max then fail("Queue must contain 1-"..queueEngine.max.." orders.") end
+  local virtual={}
+  for k,v in pairs(snap) do virtual[k]=v end
+  virtual.lpCounts={}
+  local plan,summary={},{}
+  local rounds=0
+  for i,q in ipairs(orders) do
+    if type(q.k)~="string" or type(q.n)~="number" or q.n~=math.floor(q.n) or q.n<1 or q.n>MAX_ORDER then fail("Invalid quantity on order "..i) end
+    progress("Planning order "..i.."/"..#orders..": "..nameOf(q.k),{kind="planningOrder",order=i})
+    local ops,why,after=makePlan(q.k,q.n,true,virtual,progress)
+    local entry={k=q.k,n=q.n,first=#plan+1,last=#plan}
+    if ops then
+      local addedRounds=0
+      for _,op in ipairs(ops) do
+        if op.fetch then fail("Queue supports direct storage only.") end
+        if counted(op) and canCount==false then why="Needs an updated counted-recipe worker.";ops=nil;break end
+        addedRounds=addedRounds+op.rounds
+      end
+      if ops and (#plan+#ops>12000 or rounds+addedRounds>100000000) then why="Queue exceeds safe plan size. Split into smaller orders.";ops=nil end
+      if ops then
+        rounds=rounds+addedRounds
+        for _,op in ipairs(ops) do op.order=i;plan[#plan+1]=op end
+        entry.last=#plan
+        virtual.counts=after
+      end
+    end
+    if not ops then entry.error=tostring(why or "No usable recipe");progress("Skipping order "..i..": "..entry.error,{kind="queueSkipped",order=i,error=entry.error}) end
+    summary[i]=entry
+  end
+  planDependencies(plan,snap.counts)
+  return plan,summary
+end
+function queueEngine.run(orders,progress)
+  if cfg.lp then fail("Crafting Queue requires direct storage mode. Disable LP requests first.") end
+  if fs.exists(LP_PENDING) then fail("Resolve the pending LP request before starting the queue.") end
+  local snap=snapshot()
+  local w=onlineWorkers()
+  local canCount=false;for _,worker in ipairs(w) do if worker.counted then canCount=true;break end end
+  local plan,summary=queueEngine.plan(orders,snap,progress,canCount)
+  progress("All orders checked; ready orders reserved",{kind="queuePlan",plan=plan,summary=summary,workers=#w})
+  -- From this point onward the UI must not automatically retry any order,
+  -- even if a timeout or partial transfer prevents a successful finish.
+  progress("Starting shared production",{kind="queueStarted"})
+  runParallelPlan(plan,snap,w,progress)
+  local completed,skipped=0,0
+  for i,q in ipairs(summary) do
+    if q.error then skipped=skipped+1 else
+      progress("Delivering order "..i.."/"..#summary,{kind="queueDelivery",order=i})
+      deliver(q.k,q.n,function(done) progress(nil,{kind="queueDelivered",order=i,done=done}) end)
+      progress("Order "..i.." delivered",{kind="queueDone",order=i})
+      completed=completed+1
+    end
+  end
+  return "Queue finished: "..completed.." delivered / "..skipped.." skipped"
+end
 local function learn(label)
   if label=="" or label:find("[|;\r\n]") or #label>72 then fail("Use a short recipe label without | or ;") end
   local w=cfg.workers[1];if not w then fail("No worker") end
@@ -3667,6 +3729,7 @@ local HELP_GROUPS={
     {"TAKE","Withdraw stock; craft only any missing quantity."},
     {"MAKE","Craft the entire selected quantity anew."},
     {"PLAN","Calculate the recipe chain without moving items."},
+    {"CRAFTING QUEUE / J","Open the queue; add selected items and quantities, remove pending entries, then START ALL."},
     {"SEARCH / QTY","Use the touch keyboard or the computer keyboard."},
     {"REFRESH","Scan inventories again. Tap an item for its identity."},
     {"SORT / O","Sort by quantity high/low or name A-Z/Z-A. IN STOCK hides empty items. No rescan needed."},
@@ -3778,6 +3841,8 @@ local function renderUI()
   local mode,editValue,helpPage,helpOffset,messageOffset="main","",1,1,1
   local dirty=true
   local production,refreshAfterOrder
+  local queueEntries,queueRun={},nil
+  local queueSelected,queueFirst=1,1
   local function rebuild(reset)
     local old=rows[selected] and rows[selected].k
     rows=itemRows(snap,filter,query,recipes,labels,sortMode)
@@ -3939,16 +4004,12 @@ local function renderUI()
           textAt(rx+1,top+11,"ORDER QUANTITY",C.cyan,C.gray)
           btn(rx+1,top+12,rw-2,3,countText(amount).."  [EDIT]","qty",C.black,C.white)
           spread(rx+1,top+16,rw-2,2,{{"-64","minus64",C.lightGray,C.black},{"-1","minus",C.lightGray,C.black},{"+1","plus",C.lightGray,C.black},{"+64","plus64",C.lightGray,C.black}})
-          local actionY=top+19
-          if h>=45 then
-            btn(rx+1,actionY,rw-2,3,"TAKE  /  GET STOCK","take",C.lime,C.black)
-            btn(rx+1,actionY+4,rw-2,3,"MAKE  /  CRAFT NEW","make",C.orange,C.black)
-            btn(rx+1,actionY+8,rw-2,3,"PLAN  /  CHECK ONLY","plan",C.cyan,C.black)
-          else
-            btn(rx+1,actionY,rw-2,2,"TAKE  /  GET STOCK","take",C.lime,C.black)
-            btn(rx+1,actionY+2,rw-2,2,"MAKE  /  CRAFT NEW","make",C.orange,C.black)
-            btn(rx+1,actionY+4,rw-2,2,"PLAN  /  CHECK ONLY","plan",C.cyan,C.black)
-          end
+          local actionY=top+18
+          local bh=h>=45 and 3 or 2
+          btn(rx+1,actionY,rw-2,bh,"TAKE  /  GET STOCK","take",C.lime,C.black)
+          btn(rx+1,actionY+bh,rw-2,bh,"MAKE  /  CRAFT NEW","make",C.orange,C.black)
+          btn(rx+1,actionY+2*bh,rw-2,bh,"PLAN  /  CHECK ONLY","plan",C.cyan,C.black)
+          btn(rx+1,actionY+3*bh,rw-2,math.min(bh,h-2-(actionY+3*bh)),"CRAFTING QUEUE ("..#queueEntries..")","queueOpen",C.purple,C.white)
           footer(message:find("^ERROR:")~=nil)
         else
           pageHeader("TEKKIT  /  STORAGE","Recipes "..total.." | Stores "..#cfg.stores.." | Workers "..#cfg.workers)
@@ -3968,11 +4029,76 @@ local function renderUI()
           textAt(1,h-6,r and ("ID: "..r.k) or "No item selected",C.lightGray);hit(1,h-6,w,1,"details")
           textAt(1,h-5,r and (r.mod.." | "..r.label) or "No items",C.yellow)
           spread(1,h-4,w,1,{{"-64","minus64",C.gray,C.white},{"-1","minus",C.gray,C.white},{countText(amount),"qty",C.blue,C.white},{"+1","plus",C.gray,C.white},{"+64","plus64",C.gray,C.white}})
-          spread(1,h-3,w,1,{{"TAKE","take",C.lime,C.black},{"MAKE","make",C.orange,C.black},{"PLAN","plan",C.cyan,C.black},{"DETAILS","details",C.blue,C.white}})
+          spread(1,h-3,w,1,{{"TAKE","take",C.lime,C.black},{"MAKE","make",C.orange,C.black},{"PLAN","plan",C.cyan,C.black},{"QUEUE","queueOpen",C.purple,C.white},{"DETAILS","details",C.blue,C.white}})
           spread(1,h-2,w,1,{{"< PREV","prev",C.gray,C.white},{"NEXT >","next",C.gray,C.white},{"HELP","help",C.orange,C.black}})
           textAt(1,h-1,message,message:find("^ERROR:") and C.red or C.yellow);hit(1,h-1,w,1,"message")
           textAt(1,h,"Q Exit | S Search | O Sort | H Help | I ID | M Msg",C.lightGray)
         end
+      elseif mode=="queue" then
+        local run=queueRun
+        local entries=run and run.rows or queueEntries
+        local running=run and run.running
+        local label=running and "LIVE CRAFTING QUEUE" or run and "QUEUE RESULT" or "CRAFTING QUEUE / REVIEW"
+        pageHeader(label,#entries.." order(s)   |   "..(run and (run.workers or 0).." ready / "..(run.active or 0).." active" or "Nothing crafted until confirmed"))
+        if run then
+          local delivered,skipped,stopped=0,0,0
+          for _,q in ipairs(entries) do
+            if q.state=="DELIVERED" then delivered=delivered+1 elseif q.state=="SKIPPED" then skipped=skipped+1 elseif q.state=="STOPPED" then stopped=stopped+1 end
+          end
+          textAt(2,4,delivered.." delivered | "..skipped.." skipped | "..stopped.." stopped",skipped>0 and C.yellow or C.lime)
+          lines(2,5,w-2,2,run.note,run.failed and C.red or C.lightGray)
+        else
+          local r=rows[selected]
+          textAt(2,4,"Selected: "..(r and countText(amount).." x "..r.label or "none"),C.yellow)
+          textAt(2,5,"Add the catalog selection or tap a row to remove it.",C.lightGray)
+          textAt(2,6,"Review every entry before beginning production.",C.lightGray)
+        end
+        local bottom=h-5
+        local rowH=wide and 3 or 2
+        local per=math.max(1,math.floor((bottom-7)/rowH))
+        screen.queuePer=per
+        local pageCount=math.max(1,math.ceil(#entries/per))
+        local start=math.max(1,math.min(queueFirst,math.max(1,#entries-per+1)))
+        if running then start=(math.floor((os.clock()-run.started)/5)%pageCount)*per+1 end
+        section(2,7,w-2,"ORDER / ITEM                         "..(run and "PROGRESS" or "QUANTITY"))
+        for j=1,per do
+          local i=start+j-1;local q=entries[i];if not q then break end
+          local y=8+(j-1)*rowH
+          local bg=(not running and i==queueSelected) and C.blue or (j%2==0 and C.gray or C.black)
+          local state=q.state or "PENDING"
+          local stateColor=state=="DELIVERED" and C.lime or (state=="SKIPPED" or state=="STOPPED") and C.red or C.cyan
+          rect(2,y,w-2,rowH,bg)
+          local suffix=countText(q.n)..(run and "  "..state or "")
+          textAt(3,y,(i..". "..q.label):sub(1,math.max(1,w-#suffix-6)),C.white,bg)
+          textAt(w-#suffix,y,suffix,stateColor,bg)
+          if run then
+            local detail=q.error or (countText(q.delivered or 0).."/"..countText(q.n).." delivered | "..(q.complete or 0).."/"..(q.stageCount or 0).." stages")
+            textAt(4,y+1,detail,state=="SKIPPED" and C.yellow or C.lightGray,bg)
+            if rowH==3 and q.stage and q.stage.goal>0 and state~="SKIPPED" then
+              textAt(4,y+2,q.stage.label.." "..countText(q.stage.done).."/"..countText(q.stage.goal),C.lime,bg)
+            end
+          else textAt(4,y+1,q.k,C.lightGray,bg) end
+          if not running then hit(2,y,w-2,rowH,"queueRow:"..i) end
+        end
+        if #entries==0 then center(2,9,w-2,"QUEUE EMPTY - ADD A CATALOG ITEM",C.lightGray,C.black) end
+        if running then
+          textAt(2,h-3,"Page "..math.floor((start-1)/per+1).."/"..pageCount.." | Refresh 1s | Wait for final report",C.lightGray)
+          textAt(2,h-1,"Orders cannot be changed while production is running.",C.yellow)
+        elseif run then
+          spread(2,h-4,w-2,2,{{"< PREV","queuePrev",C.gray,C.white},{"NEXT >","queueNext",C.gray,C.white},{"DETAILS","queueDetails",C.blue,C.white},{"CATALOG","queueClose",C.cyan,C.black}})
+          textAt(2,h-1,"Select an order and DETAILS for its full result.",C.lightGray)
+        else
+          spread(2,h-4,w-2,2,{{"< PREV","queuePrev",C.gray,C.white},{"NEXT >","queueNext",C.gray,C.white},{"REMOVE","queueRemove",C.red,C.white},{"ADD SELECTED","queueAdd",C.blue,C.white}})
+          spread(2,h-2,w-2,2,{{"ADD MORE / CATALOG","back",C.gray,C.white},{"START ALL","queueStart",C.lime,C.black}})
+          textAt(2,h,message,C.lightGray)
+        end
+      elseif mode=="queueDetails" then
+        local q=queueRun and queueRun.rows[queueSelected]
+        pageHeader("QUEUE ORDER DETAILS",q and (q.label.."  |  "..q.state) or "No order selected")
+        local content=wrapText(q and ((q.error or (q.state=="DELIVERED" and "Successfully delivered." or queueRun.note)).."\nDelivered: "..(q.delivered or 0).." / "..q.n.."\nItem ID: "..q.k) or "No details.",w-4)
+        local per=math.max(1,h-7);screen.messagePer=per;screen.messageCount=#content
+        for i=1,per do local v=content[messageOffset+i-1];if not v then break end;textAt(3,3+i,v,C.white) end
+        spread(2,h-3,w-2,3,{{"UP","messageUp",C.gray,C.white},{"DOWN","messageDown",C.gray,C.white},{"BACK","queueReturn",C.cyan,C.black}})
       elseif mode=="production" then
         local p=production
         local statusColor=p.state=="DELIVERED" and C.lime or p.state=="ERROR" and C.red or C.cyan
@@ -4149,6 +4275,13 @@ local function renderUI()
         if a==keys.enter then action="done" elseif a==keys.backspace then action="erase" elseif a==keys.escape then action="back" end
       elseif mode=="production" then
         if a==keys.q or a==keys.escape or a==keys.enter then action="orderBack" end
+      elseif mode=="queue" then
+        if a==keys.escape or a==keys.q then action=queueRun and "queueClose" or "back"
+        elseif a==keys.up then action="queuePrev" elseif a==keys.down then action="queueNext"
+        elseif a==keys.delete and not queueRun then action="queueRemove" end
+      elseif mode=="queueDetails" then
+        if a==keys.escape or a==keys.q or a==keys.enter then action="queueReturn"
+        elseif a==keys.up then action="messageUp" elseif a==keys.down then action="messageDown" end
       elseif mode~="main" then
         if a==keys.q or a==keys.escape or a==keys.enter then action="back"
         elseif a==keys.up then action=mode=="help" and "helpUp" or "messageUp"
@@ -4157,7 +4290,7 @@ local function renderUI()
         elseif a==keys.right and mode=="help" then action="helpNext" end
       else
         if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.h then action="help"
-        elseif a==keys.o then action="sortCycle" elseif a==keys.i then action="details" elseif a==keys.m then action="message" elseif a==keys.enter then action="take"
+        elseif keys.j and a==keys.j then action="queueOpen" elseif a==keys.o then action="sortCycle" elseif a==keys.i then action="details" elseif a==keys.m then action="message" elseif a==keys.enter then action="take"
         elseif a==keys.up or a==keys.down then
           selected=math.max(1,math.min(#rows,selected+(a==keys.up and -1 or 1)))
           local per=visiblePer(ss);if selected<first then first=selected elseif selected>=first+per then first=selected-per+1 end;dirty=true
@@ -4168,13 +4301,103 @@ local function renderUI()
     elseif e=="mouse_scroll" then
       ss=screens[1]
       if mode=="main" then action=a>0 and "next" or "prev"
+      elseif mode=="queue" then action=a>0 and "queueNext" or "queuePrev"
       elseif mode=="help" then action=a>0 and "helpDown" or "helpUp"
-      elseif mode=="details" or mode=="message" then action=a>0 and "messageDown" or "messageUp" end
+      elseif mode=="details" or mode=="message" or mode=="queueDetails" then action=a>0 and "messageDown" or "messageUp" end
     elseif e=="term_resize" or e=="monitor_resize" then dirty=true end
     if action then
       ss=ss or screens[#screens]
       dirty=true
       if action:find("^row:") then selected=tonumber(action:sub(5))
+      elseif action=="queueOpen" then
+        mode="queue";queueRun=nil;queueSelected=math.max(1,math.min(queueSelected,#queueEntries));queueFirst=1
+      elseif action:find("^queueRow:") then
+        queueSelected=tonumber(action:sub(10))
+      elseif action=="queuePrev" or action=="queueNext" then
+        local entries=queueRun and queueRun.rows or queueEntries
+        local per=ss.queuePer or 1
+        queueFirst=math.max(1,math.min(math.max(1,#entries-per+1),queueFirst+(action=="queueNext" and per or -per)))
+        queueSelected=queueFirst
+      elseif action=="queueAdd" and not queueRun then
+        local r=rows[selected]
+        if not r then message="Select an item in the catalog first."
+        elseif not recipes[r.k] then message="No saved recipe for "..r.label
+        elseif #queueEntries>=queueEngine.max then message="Queue is full ("..queueEngine.max.." orders)."
+        else
+          queueEntries[#queueEntries+1]={k=r.k,n=amount,label=r.label}
+          queueSelected=#queueEntries
+          queueFirst=math.max(1,queueSelected-(ss.queuePer or 1)+1)
+          message="Added "..countText(amount).." x "..r.label
+        end
+      elseif action=="queueRemove" and not queueRun then
+        if queueEntries[queueSelected] then
+          local removed=table.remove(queueEntries,queueSelected)
+          queueSelected=math.max(1,math.min(queueSelected,#queueEntries))
+          queueFirst=math.min(queueFirst,queueSelected)
+          message="Removed "..removed.label
+        end
+      elseif action=="queueDetails" and queueRun and not queueRun.running then
+        if queueRun.rows[queueSelected] then mode="queueDetails";messageOffset=1 end
+      elseif action=="queueReturn" then mode="queue"
+      elseif action=="queueClose" and queueRun and not queueRun.running then
+        local note=queueRun.note
+        queueRun=nil;queueFirst=1;queueSelected=1
+        mode="main";message="Scanning inventories...";draw()
+        local ok,v=pcall(snapshot,true)
+        if ok then snap=v;rebuild(false);message=note else message="ERROR: "..tostring(v) end
+      elseif action=="queueStart" and not queueRun then
+        if #queueEntries==0 then message="Add at least one order."
+        else
+          local run={rows={},stages={},running=true,started=os.clock(),note="Planning all orders...",active=0,workers=0}
+          for i,q in ipairs(queueEntries) do run.rows[i]={k=q.k,n=q.n,label=q.label,state="WAITING",complete=0,delivered=0} end
+          queueRun=run;draw()
+          local function update(t,e)
+            if t then run.note=t end
+            if not e then return end
+            if e.kind=="planningOrder" then run.rows[e.order].state="PLANNING"
+            elseif e.kind=="queueSkipped" then
+              local q=run.rows[e.order];q.state="SKIPPED";q.error=e.error
+            elseif e.kind=="queuePlan" then
+              run.workers=e.workers
+              for i,v in ipairs(e.summary) do
+                local q=run.rows[i]
+                q.stageCount=math.max(0,v.last-v.first+1)
+                if v.error then q.state="SKIPPED";q.error=v.error else q.state="READY" end
+              end
+              for i,op in ipairs(e.plan) do run.stages[i]={order=op.order,label=nameOf(op.out),goal=op.rounds*op.count,done=0} end
+            elseif e.kind=="queueStarted" then
+              run.startedCrafting=true;queueEntries={}
+            elseif e.kind=="schedule" then
+              run.workers=e.workers
+              for _,q in ipairs(run.rows) do if q.state=="CRAFTING" then q.state="READY" end end
+              for i in pairs(e.stages) do
+                local st=run.stages[i];local q=run.rows[st.order];q.state="CRAFTING";q.stage=st
+              end
+            elseif e.kind=="active" then run.active=e.count
+            elseif e.kind=="made" then
+              local st=run.stages[e.index];st.done=math.min(st.goal,e.done);run.rows[st.order].stage=st
+            elseif e.kind=="complete" then
+              local st=run.stages[e.index];local q=run.rows[st.order]
+              if not st.complete then st.complete=true;q.complete=q.complete+1 end
+              if q.complete==q.stageCount then q.state="CRAFTED" end
+            elseif e.kind=="queueDelivery" then run.rows[e.order].state="DELIVERING"
+            elseif e.kind=="queueDelivered" then run.rows[e.order].delivered=e.done
+            elseif e.kind=="queueDone" then run.rows[e.order].state="DELIVERED" end
+          end
+          local ok,v
+          local function work() ok,v=pcall(queueEngine.run,queueEntries,update) end
+          local function redraw() while true do sleep(1);pcall(draw) end end
+          parallel.waitForAny(work,redraw)
+          run.running=false;run.active=0;run.failed=not ok
+          run.note=ok and tostring(v) or ("ERROR: "..tostring(v))
+          if not ok then
+            for _,q in ipairs(run.rows) do if q.state~="DELIVERED" and q.state~="SKIPPED" then q.state="STOPPED";q.error=run.note end end
+            -- Do not silently retry any order after an actual production failure.
+            -- If preflight failed before dispatch, retain the editable pending list.
+            if not run.startedCrafting then message=run.note;queueRun=nil end
+          end
+          queueSelected=1;queueFirst=1;draw()
+        end
       elseif action=="orderBack" then
         if production and (production.state=="DELIVERED" or production.state=="ERROR") then
           mode="main"
@@ -4370,6 +4593,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,registerCondenser=registerCondenser,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,updater=updater,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,registerCondenser=registerCondenser,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,queueEngine=queueEngine,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,buffers=buffers,bufferSetup=bufferSetup,addWorkers=addWorkers,planDependencies=planDependencies,scheduleWave=scheduleWave,runParallelPlan=runParallelPlan,updater=updater,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end

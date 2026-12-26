@@ -2,7 +2,7 @@
 
 An ME-style storage and autocrafting system for Minecraft 1.12.2, Tekkit SMP 1.0.5, CC:Tweaked 1.89.2 and Plethora 1.2.3. It includes a touchscreen interface, searchable stock, recipe planning and up to 64 parallel Crafty Turtles.
 
-**Version 1.5.1 — Guided Setup:** separate input/output, resource storage and intermediate buffer bank configuration. Includes the 1.5 maximum-batch crafting engine, automatic return of leftovers, central worker updates and 7,690 recipe variants for 6,135 craftable item/metadata combinations.
+**Version 1.6 — Crafting Queue:** review, add and remove multiple orders before starting shared production; orders with unavailable materials are skipped and reported. Includes guided input/output, resource storage and buffer bank setup. Includes the 1.5 maximum-batch crafting engine, automatic return of leftovers, central worker updates and 7,690 recipe variants for 6,135 craftable item/metadata combinations.
 
 ## 1. Hardware
 
@@ -43,7 +43,7 @@ The host controls item transfers and recipe scheduling. The turtles run the same
 3. Run `id` and note your host computer ID. All examples below use **6742**; replace it with your own ID.
 4. Run `peripherals` to see the actual names assigned to connected devices.
 
-**Updating an existing installation?** Back up files outside Minecraft, replace the host program only, and keep your configuration and databases unless the database needs an update. You do not need to run setup again just to install this version. Existing 1.5 workers remain compatible. If your host program is named `startup` or `startup.lua`, use `startup` instead of `storage` in the host commands. Keep the worker program named `storage.lua`.
+**Updating an existing installation?** Back up files outside Minecraft, replace the host program only, and keep your configuration and databases unless the database needs an update. You do not need to run setup again just to install this version. Existing 1.5 workers remain compatible; the queue is a host-only update. If your host program is named `startup` or `startup.lua`, use `startup` instead of `storage` in the host commands. Keep the worker program named `storage.lua`.
 
 ## 3. Guided setup — connect storage in this order
 
@@ -208,6 +208,7 @@ Open with `storage`. Search for an item, choose a quantity and select:
 | TAKE | Withdraw existing stock; craft only the shortfall. |
 | MAKE | Craft the requested quantity anew, reusing existing ingredients/intermediates. |
 | PLAN | Calculate the recipe chain without moving items. |
+| CRAFTING QUEUE | Review, add, remove and start multiple crafting orders. |
 | IN STOCK | View items already in storage. |
 | CRAFTABLE | Filter to recorded recipes. |
 | QTY HIGH / QTY LOW | Sort stock by highest/lowest quantity. |
@@ -215,6 +216,18 @@ Open with `storage`. Search for an item, choose a quantity and select:
 | HELP | Display available commands. |
 
 MAKE opens live production progress. Independent stages can run on multiple workers; verified intermediate items are reused. The order is delivered after actual item transfers have been checked.
+
+### Crafting Queue
+
+1. Select an item and quantity in the catalog.
+2. Open **CRAFTING QUEUE** (or **QUEUE** on the terminal), then press **ADD SELECTED**.
+3. Press **ADD MORE / CATALOG** to choose another item. Repeat for up to 32 entries.
+4. Review the complete selected list. Tap an order and press **REMOVE** to delete it without crafting anything.
+5. Press **START ALL** when ready. Each entry is a MAKE order (craft the selected quantity anew). From this point the queue is locked until the final report.
+
+The host plans against one shared virtual stock snapshot and reserves ingredients and final products, then runs the ready recipe stages across the available workers. Free turtles can work on independent stages belonging to other orders. A missing-material or missing-recipe order is skipped during planning; its tentative reservations are discarded and the remaining orders still run. The live view displays per-order stage completion and actual delivered quantities. The final report lists delivered and skipped orders. Tap a skipped order and **DETAILS** to read the complete missing-material reason.
+
+Final products are delivered after the shared production plan completes, to keep material reservations intact. If a hardware/transfer error or uncertain craft occurs after production begins, the system stops for inspection rather than risk duplicating or losing items. Do not retry until you have checked the actual worker and output inventories. The editable queue lives in the current UI session and does not automatically resume after restart. Direct-storage mode is required.
 
 Example commands:
 
