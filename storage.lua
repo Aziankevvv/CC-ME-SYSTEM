@@ -2,7 +2,7 @@
 -- Host/worker 1.2: native turtle inventory RPC; Plethora transfers from the chest side.
 local args={...}
 local VERSION="1.2"
-local HOST_VERSION="1.2 Catalog 2 Bulk Storage"
+local HOST_VERSION="1.2 Control Center"
 local LP_PENDING="storage_lp_pending"
 local PROTO="tk.storage.craft.v1"
 local CONF="storage_config"
@@ -14,7 +14,1713 @@ local function sorted(t) local r={} for k in pairs(t) do r[#r+1]=k end table.sor
 local function split(s,sep) local r={} for v in (s..sep):gmatch("(.-)"..sep) do r[#r+1]=v end return r end
 local function key(i) return i.name.."@"..tostring(i.damage or 0) end
 local function plain(i) return i and not (i.nbtHash and i.nbtHash~="") end
-local function nameOf(k) return (k:gsub("@0$",""):gsub("^minecraft:",""):gsub("_"," ")) end
+local rawLabels={
+  ["additionalpipes:pipe_items_teleport@0"]="Item Teleport Pipe",
+  ["advancedsolars:advancedsolarpanel@*"]="Advanced Solar Panel",
+  ["advancedsolars:enrichedsunnarium@*"]="Enriched Sunnarium",
+  ["advancedsolars:enrichedsunnariumalloy@*"]="Enriched Sunnarium Alloy",
+  ["advancedsolars:hybridsolarhelmet@*"]="Hybrid Solar Helmet",
+  ["advancedsolars:hybridsolarpanel@*"]="Hybrid Solar Panel",
+  ["advancedsolars:iridiumironplate@*"]="Iridium Iron Plate",
+  ["advancedsolars:irradiantglasspane@*"]="Irradiant Glass Pane",
+  ["advancedsolars:irradiantreinforcedplate@*"]="Irradiant Reinforced Plate",
+  ["advancedsolars:irradianturanium@*"]="Irradiant Uranium",
+  ["advancedsolars:reinforcediridiumironplate@*"]="Reinforced Iridium Iron Plate",
+  ["advancedsolars:sunnarium@*"]="Sunnarium",
+  ["advancedsolars:sunnariumalloy@*"]="Sunnarium Alloy",
+  ["advancedsolars:sunnariumpart@*"]="Sunnarium Part",
+  ["advancedsolars:ultimatesolarpanel@*"]="Ultimate Hybrid Solar Panel",
+  ["balkonsexpansion:battleaxe.thaumium@*"]="Thaumium Battleaxe",
+  ["balkonsexpansion:boomerang.thaumium@*"]="Thaumium Boomerang",
+  ["balkonsexpansion:flail.thaumium@*"]="Thaumium Flail",
+  ["balkonsexpansion:halberd.thaumium@*"]="Thaumium Halberd",
+  ["balkonsexpansion:katana.thaumium@*"]="Thaumium Katana",
+  ["balkonsexpansion:knife.bronze.ic2c@*"]="Bronze Knife",
+  ["balkonsexpansion:knife.peridot.pr@*"]="Peridot Knife",
+  ["balkonsexpansion:knife.ruby.pr@*"]="Ruby Knife",
+  ["balkonsexpansion:knife.sapphire.pr@*"]="Sapphire Knife",
+  ["balkonsexpansion:knife.thaumium@*"]="Thaumium Knife",
+  ["balkonsexpansion:spear.thaumium@*"]="Thaumium Spear",
+  ["balkonsexpansion:warhammer.thaumium@*"]="Thaumium Warhammer",
+  ["blockcraftery:editable_block@*"]="Framed Block",
+  ["blockcraftery:editable_block_reinforced@*"]="Reinforced Framed Block",
+  ["blockcraftery:editable_slant@*"]="Framed Slant",
+  ["blockcraftery:editable_slant_reinforced@*"]="Reinforced Framed Slant",
+  ["botany:flowerbed@0"]="Flowerbed",
+  ["botany:flowerbed@1"]="Flowerbed",
+  ["botany:flowerbed@2"]="Flowerbed",
+  ["botany:flowerbed@3"]="Flowerbed",
+  ["botany:flowerbed@4"]="Flowerbed",
+  ["botany:flowerbed@5"]="Flowerbed",
+  ["botany:flowerbed@6"]="Flowerbed",
+  ["botany:flowerbed@7"]="Flowerbed",
+  ["botany:flowerbed@8"]="Flowerbed",
+  ["botany:loam@0"]="Loam",
+  ["botany:loam@1"]="Loam",
+  ["botany:loam@2"]="Loam",
+  ["botany:loam@3"]="Loam",
+  ["botany:loam@4"]="Loam",
+  ["botany:loam@5"]="Loam",
+  ["botany:loam@6"]="Loam",
+  ["botany:loam@7"]="Loam",
+  ["botany:loam@8"]="Loam",
+  ["botany:misc@6"]="Mortar",
+  ["botany:pigment@0"]="Aquamarine Pigment",
+  ["botany:pigment@1"]="Black Pigment",
+  ["botany:pigment@10"]="Gray Pigment",
+  ["botany:pigment@11"]="Dark Green Pigment",
+  ["botany:pigment@12"]="Dark Beige Pigment",
+  ["botany:pigment@13"]="Dark Olive Pigment",
+  ["botany:pigment@14"]="Red-Orange Pigment",
+  ["botany:pigment@15"]="Dark Salmon Pigment",
+  ["botany:pigment@16"]="Dull Green Pigment",
+  ["botany:pigment@17"]="Dark Slate Pigment",
+  ["botany:pigment@18"]="Dark Teal Pigment",
+  ["botany:pigment@19"]="Turquoise Pigment",
+  ["botany:pigment@2"]="Deep Blue Pigment",
+  ["botany:pigment@20"]="Purple Pigment",
+  ["botany:pigment@21"]="Deep Pink Pigment",
+  ["botany:pigment@22"]="Light Blue Pigment",
+  ["botany:pigment@23"]="Dark Gray Pigment",
+  ["botany:pigment@24"]="Blue Pigment",
+  ["botany:pigment@25"]="Gold Pigment",
+  ["botany:pigment@26"]="Bronze Pigment",
+  ["botany:pigment@27"]="Dim Gray Pigment",
+  ["botany:pigment@28"]="Green Pigment",
+  ["botany:pigment@29"]="Pink Pigment",
+  ["botany:pigment@3"]="Red-Brown Pigment",
+  ["botany:pigment@30"]="Brick Red Pigment",
+  ["botany:pigment@31"]="Indigo Pigment",
+  ["botany:pigment@32"]="Beige Pigment",
+  ["botany:pigment@33"]="Alice Blue Pigment",
+  ["botany:pigment@34"]="Pale Yellow Pigment",
+  ["botany:pigment@35"]="Light Gray Pigment",
+  ["botany:pigment@36"]="Dark Turquoise Pigment",
+  ["botany:pigment@37"]="Pale Blue Pigment",
+  ["botany:pigment@38"]="Lime Pigment",
+  ["botany:pigment@39"]="Light Green Pigment",
+  ["botany:pigment@4"]="Dull Blue Pigment",
+  ["botany:pigment@40"]="Magenta Pigment",
+  ["botany:pigment@41"]="Maroon Pigment",
+  ["botany:pigment@42"]="Light Mint Pigment",
+  ["botany:pigment@43"]="Light Purple Pigment",
+  ["botany:pigment@44"]="Light Slate Pigment",
+  ["botany:pigment@45"]="Mint Pigment",
+  ["botany:pigment@46"]="Purple-Red Pigment",
+  ["botany:pigment@47"]="Pale Rose Pigment",
+  ["botany:pigment@48"]="Navy Pigment",
+  ["botany:pigment@49"]="Dark Yellow Pigment",
+  ["botany:pigment@5"]="Light Brown Pigment",
+  ["botany:pigment@50"]="Olive Pigment",
+  ["botany:pigment@51"]="Orange Pigment",
+  ["botany:pigment@52"]="Pale Green Pigment",
+  ["botany:pigment@53"]="Pale Turquoise Pigment",
+  ["botany:pigment@54"]="Dull Pink Pigment",
+  ["botany:pigment@55"]="Tan Pigment",
+  ["botany:pigment@56"]="Pale Pink Pigment",
+  ["botany:pigment@57"]="Light Mauve Pigment",
+  ["botany:pigment@58"]="Dark Purple Pigment",
+  ["botany:pigment@59"]="Red Pigment",
+  ["botany:pigment@6"]="Coral Pigment",
+  ["botany:pigment@60"]="Dull Red Pigment",
+  ["botany:pigment@61"]="Royal Blue Pigment",
+  ["botany:pigment@62"]="Salmon Pigment",
+  ["botany:pigment@63"]="Pale Brown Pigment",
+  ["botany:pigment@64"]="Dark Mint Pigment",
+  ["botany:pigment@65"]="Brown Pigment",
+  ["botany:pigment@66"]="Sky Blue Pigment",
+  ["botany:pigment@67"]="Slate Blue Pigment",
+  ["botany:pigment@68"]="Slate Pigment",
+  ["botany:pigment@69"]="Spring Green Pigment",
+  ["botany:pigment@7"]="Crimson Pigment",
+  ["botany:pigment@70"]="Steel Blue Pigment",
+  ["botany:pigment@71"]="Pale Tan Pigment",
+  ["botany:pigment@72"]="Teal Pigment",
+  ["botany:pigment@73"]="Pale Purple Pigment",
+  ["botany:pigment@74"]="Light Turquoise Pigment",
+  ["botany:pigment@75"]="Mauve Pigment",
+  ["botany:pigment@76"]="Pale Orange Pigment",
+  ["botany:pigment@77"]="White Pigment",
+  ["botany:pigment@78"]="Yellow Pigment",
+  ["botany:pigment@79"]="Yellow-Green Pigment",
+  ["botany:pigment@8"]="Cyan Pigment",
+  ["botany:pigment@9"]="Dark Bronze Pigment",
+  ["botany:soil@0"]="Soil",
+  ["botany:soil@1"]="Soil",
+  ["botany:soil@2"]="Soil",
+  ["botany:soil@3"]="Soil",
+  ["botany:soil@4"]="Soil",
+  ["botany:soil@5"]="Soil",
+  ["botany:soil@6"]="Soil",
+  ["botany:soil@7"]="Soil",
+  ["botany:soil@8"]="Soil",
+  ["botany:soil_meter@*"]="Soil Meter",
+  ["buildcraftsilicon:redstone_chipset@0"]="Redstone Chipset",
+  ["buildcraftsilicon:redstone_chipset@1"]="Iron Chipset",
+  ["buildcraftsilicon:redstone_chipset@2"]="Golden Chipset",
+  ["buildcrafttransport:pipe_clay_item@*"]="Clay Transport Pipe",
+  ["buildcrafttransport:pipe_cobble_fluid@*"]="Cobblestone Fluid Pipe",
+  ["buildcrafttransport:pipe_cobble_item@*"]="Cobblestone Transport Pipe",
+  ["buildcrafttransport:pipe_diamond_item@*"]="Diamond Transport Pipe",
+  ["buildcrafttransport:pipe_emerald_item@*"]="Emerald Transport Pipe",
+  ["buildcrafttransport:pipe_gold_item@*"]="Golden Transport Pipe",
+  ["buildcrafttransport:pipe_iron_item@*"]="Iron Transport Pipe",
+  ["buildcrafttransport:pipe_quartz_item@*"]="Quartz Transport Pipe",
+  ["buildcrafttransport:pipe_sandstone_item@*"]="Sandstone Transport Pipe",
+  ["buildcrafttransport:pipe_stone_fluid@*"]="Stone Fluid Pipe",
+  ["buildcrafttransport:pipe_stone_item@*"]="Stone Transport Pipe",
+  ["buildcrafttransport:pipe_void_item@*"]="Void Transport Pipe",
+  ["buildcrafttransport:pipe_wood_item@*"]="Wooden Transport Pipe",
+  ["buildcrafttransport:waterproof@*"]="Pipe Sealant",
+  ["cathedral:basalt_block_checkered@2"]="Checkered Small",
+  ["cathedral:basalt_block_checkered@3"]="Checkered Tiles",
+  ["cathedral:basalt_block_checkered@4"]="Checkered Small Tiles",
+  ["cathedral:cathedral_glass_stained@1"]="Amber Rhombus Cathedral Glass",
+  ["cathedral:dwemer_block_carved@11"]="Dwarven Panel",
+  ["cathedral:dwemer_block_carved@8"]="Dwarven Ray Carving",
+  ["cathedral:extras_block_endstone@0"]="Endstone Paver",
+  ["cathedral:extras_block_endstone@1"]="Endstone Checkered Tiles",
+  ["chisel:basalt2@0"]="Basalt",
+  ["chisel:basalt2@1"]="Basalt",
+  ["chisel:basalt2@3"]="Basalt",
+  ["chisel:basalt2@7"]="Basalt",
+  ["chisel:basalt@15"]="Basalt",
+  ["chisel:basalt@7"]="Basalt",
+  ["chisel:basalt@8"]="Basalt",
+  ["chisel:chisel_diamond@*"]="Diamond Chisel",
+  ["chisel:cobblestone1@0"]="Cobblestone",
+  ["chisel:cobblestone1@1"]="Cobblestone",
+  ["chisel:cobblestone1@2"]="Cobblestone",
+  ["chisel:cobblestone1@3"]="Cobblestone",
+  ["chisel:cobblestone1@4"]="Cobblestone",
+  ["chisel:cobblestone1@5"]="Cobblestone",
+  ["chisel:cobblestone1@6"]="Cobblestone",
+  ["chisel:cobblestone1@7"]="Cobblestone",
+  ["chisel:cobblestone1@8"]="Cobblestone",
+  ["chisel:cobblestone1@9"]="Cobblestone",
+  ["chisel:cobblestone2@0"]="Cobblestone",
+  ["chisel:cobblestone2@1"]="Cobblestone",
+  ["chisel:cobblestone2@2"]="Cobblestone",
+  ["chisel:cobblestone2@3"]="Cobblestone",
+  ["chisel:cobblestone2@4"]="Cobblestone",
+  ["chisel:cobblestone2@5"]="Cobblestone",
+  ["chisel:cobblestone2@6"]="Cobblestone",
+  ["chisel:cobblestone2@7"]="Cobblestone",
+  ["chisel:cobblestone2@8"]="Cobblestone",
+  ["chisel:cobblestone2@9"]="Cobblestone",
+  ["chisel:cobblestone@0"]="Cobblestone",
+  ["chisel:cobblestone@1"]="Cobblestone",
+  ["chisel:cobblestone@10"]="Cobblestone",
+  ["chisel:cobblestone@11"]="Cobblestone",
+  ["chisel:cobblestone@12"]="Cobblestone",
+  ["chisel:cobblestone@13"]="Cobblestone",
+  ["chisel:cobblestone@14"]="Cobblestone",
+  ["chisel:cobblestone@15"]="Cobblestone",
+  ["chisel:cobblestone@2"]="Cobblestone",
+  ["chisel:cobblestone@3"]="Cobblestone",
+  ["chisel:cobblestone@4"]="Cobblestone",
+  ["chisel:cobblestone@5"]="Cobblestone",
+  ["chisel:cobblestone@6"]="Cobblestone",
+  ["chisel:cobblestone@7"]="Cobblestone",
+  ["chisel:cobblestone@8"]="Cobblestone",
+  ["chisel:cobblestone@9"]="Cobblestone",
+  ["chisel:dirt@0"]="Dirt",
+  ["chisel:dirt@1"]="Dirt",
+  ["chisel:dirt@10"]="Dirt",
+  ["chisel:dirt@11"]="Dirt",
+  ["chisel:dirt@12"]="Dirt",
+  ["chisel:dirt@13"]="Dirt",
+  ["chisel:dirt@14"]="Dirt",
+  ["chisel:dirt@15"]="Dirt",
+  ["chisel:dirt@2"]="Dirt",
+  ["chisel:dirt@3"]="Dirt",
+  ["chisel:dirt@4"]="Dirt",
+  ["chisel:dirt@5"]="Dirt",
+  ["chisel:dirt@6"]="Dirt",
+  ["chisel:dirt@7"]="Dirt",
+  ["chisel:dirt@8"]="Dirt",
+  ["chisel:dirt@9"]="Dirt",
+  ["chisel:endstone2@0"]="Endstone",
+  ["chisel:endstone2@1"]="Endstone",
+  ["chisel:endstone2@3"]="Endstone",
+  ["chisel:endstone@0"]="Endstone",
+  ["chisel:endstone@15"]="Endstone",
+  ["chisel:endstone@8"]="Endstone",
+  ["chisel:glass1@0"]="Glass",
+  ["chisel:glass1@1"]="Glass",
+  ["chisel:glass@0"]="Glass",
+  ["chisel:glass@1"]="Glass",
+  ["chisel:glass@10"]="Glass",
+  ["chisel:glass@11"]="Glass",
+  ["chisel:glass@12"]="Glass",
+  ["chisel:glass@13"]="Glass",
+  ["chisel:glass@14"]="Glass",
+  ["chisel:glass@15"]="Glass",
+  ["chisel:glass@2"]="Glass",
+  ["chisel:glass@3"]="Glass",
+  ["chisel:glass@4"]="Glass",
+  ["chisel:glass@5"]="Glass",
+  ["chisel:glass@6"]="Glass",
+  ["chisel:glass@7"]="Glass",
+  ["chisel:glass@8"]="Glass",
+  ["chisel:glass@9"]="Glass",
+  ["chisel:glassdyedblack@0"]="Black Stained Glass",
+  ["chisel:glassdyedblack@1"]="Black Stained Glass",
+  ["chisel:glassdyedblack@2"]="Black Stained Glass",
+  ["chisel:glassdyedblack@3"]="Black Stained Glass",
+  ["chisel:glassdyedblack@4"]="Black Stained Glass",
+  ["chisel:glassdyedblack@5"]="Black Stained Glass",
+  ["chisel:glassdyedblue@0"]="Blue Stained Glass",
+  ["chisel:glassdyedblue@1"]="Blue Stained Glass",
+  ["chisel:glassdyedblue@2"]="Blue Stained Glass",
+  ["chisel:glassdyedblue@3"]="Blue Stained Glass",
+  ["chisel:glassdyedblue@4"]="Blue Stained Glass",
+  ["chisel:glassdyedblue@5"]="Blue Stained Glass",
+  ["chisel:glassdyedbrown@0"]="Brown Stained Glass",
+  ["chisel:glassdyedbrown@1"]="Brown Stained Glass",
+  ["chisel:glassdyedbrown@2"]="Brown Stained Glass",
+  ["chisel:glassdyedbrown@3"]="Brown Stained Glass",
+  ["chisel:glassdyedbrown@4"]="Brown Stained Glass",
+  ["chisel:glassdyedbrown@5"]="Brown Stained Glass",
+  ["chisel:glassdyedcyan@0"]="Cyan Stained Glass",
+  ["chisel:glassdyedcyan@1"]="Cyan Stained Glass",
+  ["chisel:glassdyedcyan@2"]="Cyan Stained Glass",
+  ["chisel:glassdyedcyan@3"]="Cyan Stained Glass",
+  ["chisel:glassdyedcyan@4"]="Cyan Stained Glass",
+  ["chisel:glassdyedcyan@5"]="Cyan Stained Glass",
+  ["chisel:glassdyedgray@0"]="Gray Stained Glass",
+  ["chisel:glassdyedgray@1"]="Gray Stained Glass",
+  ["chisel:glassdyedgray@2"]="Gray Stained Glass",
+  ["chisel:glassdyedgray@3"]="Gray Stained Glass",
+  ["chisel:glassdyedgray@4"]="Gray Stained Glass",
+  ["chisel:glassdyedgray@5"]="Gray Stained Glass",
+  ["chisel:glassdyedgreen@0"]="Green Stained Glass",
+  ["chisel:glassdyedgreen@1"]="Green Stained Glass",
+  ["chisel:glassdyedgreen@2"]="Green Stained Glass",
+  ["chisel:glassdyedgreen@3"]="Green Stained Glass",
+  ["chisel:glassdyedgreen@4"]="Green Stained Glass",
+  ["chisel:glassdyedgreen@5"]="Green Stained Glass",
+  ["chisel:glassdyedlightblue@0"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightblue@1"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightblue@2"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightblue@3"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightblue@4"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightblue@5"]="Light Blue Stained Glass",
+  ["chisel:glassdyedlightgray@0"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlightgray@1"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlightgray@2"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlightgray@3"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlightgray@4"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlightgray@5"]="Light Gray Stained Glass",
+  ["chisel:glassdyedlime@0"]="Lime Stained Glass",
+  ["chisel:glassdyedlime@1"]="Lime Stained Glass",
+  ["chisel:glassdyedlime@2"]="Lime Stained Glass",
+  ["chisel:glassdyedlime@3"]="Lime Stained Glass",
+  ["chisel:glassdyedlime@4"]="Lime Stained Glass",
+  ["chisel:glassdyedlime@5"]="Lime Stained Glass",
+  ["chisel:glassdyedmagenta@0"]="Magenta Stained Glass",
+  ["chisel:glassdyedmagenta@1"]="Magenta Stained Glass",
+  ["chisel:glassdyedmagenta@2"]="Magenta Stained Glass",
+  ["chisel:glassdyedmagenta@3"]="Magenta Stained Glass",
+  ["chisel:glassdyedmagenta@4"]="Magenta Stained Glass",
+  ["chisel:glassdyedmagenta@5"]="Magenta Stained Glass",
+  ["chisel:glassdyedorange@0"]="Orange Stained Glass",
+  ["chisel:glassdyedorange@1"]="Orange Stained Glass",
+  ["chisel:glassdyedorange@2"]="Orange Stained Glass",
+  ["chisel:glassdyedorange@3"]="Orange Stained Glass",
+  ["chisel:glassdyedorange@4"]="Orange Stained Glass",
+  ["chisel:glassdyedorange@5"]="Orange Stained Glass",
+  ["chisel:glassdyedpink@0"]="Pink Stained Glass",
+  ["chisel:glassdyedpink@1"]="Pink Stained Glass",
+  ["chisel:glassdyedpink@2"]="Pink Stained Glass",
+  ["chisel:glassdyedpink@3"]="Pink Stained Glass",
+  ["chisel:glassdyedpink@4"]="Pink Stained Glass",
+  ["chisel:glassdyedpink@5"]="Pink Stained Glass",
+  ["chisel:glassdyedpurple@0"]="Purple Stained Glass",
+  ["chisel:glassdyedpurple@1"]="Purple Stained Glass",
+  ["chisel:glassdyedpurple@2"]="Purple Stained Glass",
+  ["chisel:glassdyedpurple@3"]="Purple Stained Glass",
+  ["chisel:glassdyedpurple@4"]="Purple Stained Glass",
+  ["chisel:glassdyedpurple@5"]="Purple Stained Glass",
+  ["chisel:glassdyedred@0"]="Red Stained Glass",
+  ["chisel:glassdyedred@1"]="Red Stained Glass",
+  ["chisel:glassdyedred@2"]="Red Stained Glass",
+  ["chisel:glassdyedred@3"]="Red Stained Glass",
+  ["chisel:glassdyedred@4"]="Red Stained Glass",
+  ["chisel:glassdyedred@5"]="Red Stained Glass",
+  ["chisel:glassdyedwhite@0"]="White Stained Glass",
+  ["chisel:glassdyedwhite@1"]="White Stained Glass",
+  ["chisel:glassdyedwhite@2"]="White Stained Glass",
+  ["chisel:glassdyedwhite@3"]="White Stained Glass",
+  ["chisel:glassdyedwhite@4"]="White Stained Glass",
+  ["chisel:glassdyedwhite@5"]="White Stained Glass",
+  ["chisel:glassdyedyellow@0"]="Yellow Stained Glass",
+  ["chisel:glassdyedyellow@1"]="Yellow Stained Glass",
+  ["chisel:glassdyedyellow@2"]="Yellow Stained Glass",
+  ["chisel:glassdyedyellow@3"]="Yellow Stained Glass",
+  ["chisel:glassdyedyellow@4"]="Yellow Stained Glass",
+  ["chisel:glassdyedyellow@5"]="Yellow Stained Glass",
+  ["chisel:glasspanedyedwhite@0"]="White Stained Glass Pane",
+  ["chisel:glasspanedyedwhite@1"]="White Stained Glass Pane",
+  ["chisel:glasspanedyedwhite@2"]="White Stained Glass Pane",
+  ["chisel:glasspanedyedwhite@3"]="White Stained Glass Pane",
+  ["chisel:glasspanedyedwhite@4"]="White Stained Glass Pane",
+  ["chisel:glasspanedyedwhite@5"]="White Stained Glass Pane",
+  ["chisel:lapis@0"]="Lapis Lazuli Block",
+  ["chisel:lapis@1"]="Lapis Lazuli Block",
+  ["chisel:lapis@2"]="Lapis Lazuli Block",
+  ["chisel:lapis@3"]="Lapis Lazuli Block",
+  ["chisel:lapis@4"]="Lapis Lazuli Block",
+  ["chisel:lapis@5"]="Lapis Lazuli Block",
+  ["chisel:lapis@6"]="Lapis Lazuli Block",
+  ["chisel:lapis@7"]="Lapis Lazuli Block",
+  ["chisel:lapis@8"]="Lapis Lazuli Block",
+  ["chisel:limestone2@7"]="Limestone",
+  ["chisel:marble2@7"]="Marble",
+  ["chisel:planks-acacia@0"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@1"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@10"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@11"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@12"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@13"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@14"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@2"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@3"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@4"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@5"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@6"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@7"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@8"]="Acacia Wood Planks",
+  ["chisel:planks-acacia@9"]="Acacia Wood Planks",
+  ["chisel:planks-birch@0"]="Birch Wood Planks",
+  ["chisel:planks-birch@1"]="Birch Wood Planks",
+  ["chisel:planks-birch@10"]="Birch Wood Planks",
+  ["chisel:planks-birch@11"]="Birch Wood Planks",
+  ["chisel:planks-birch@12"]="Birch Wood Planks",
+  ["chisel:planks-birch@13"]="Birch Wood Planks",
+  ["chisel:planks-birch@14"]="Birch Wood Planks",
+  ["chisel:planks-birch@2"]="Birch Wood Planks",
+  ["chisel:planks-birch@3"]="Birch Wood Planks",
+  ["chisel:planks-birch@4"]="Birch Wood Planks",
+  ["chisel:planks-birch@5"]="Birch Wood Planks",
+  ["chisel:planks-birch@6"]="Birch Wood Planks",
+  ["chisel:planks-birch@7"]="Birch Wood Planks",
+  ["chisel:planks-birch@8"]="Birch Wood Planks",
+  ["chisel:planks-birch@9"]="Birch Wood Planks",
+  ["chisel:planks-dark-oak@0"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@1"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@10"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@11"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@12"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@13"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@14"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@2"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@3"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@4"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@5"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@6"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@7"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@8"]="Dark Oak Wood Planks",
+  ["chisel:planks-dark-oak@9"]="Dark Oak Wood Planks",
+  ["chisel:planks-jungle@0"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@1"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@10"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@11"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@12"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@13"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@14"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@2"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@3"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@4"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@5"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@6"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@7"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@8"]="Jungle Wood Planks",
+  ["chisel:planks-jungle@9"]="Jungle Wood Planks",
+  ["chisel:planks-oak@0"]="Oak Wood Planks",
+  ["chisel:planks-oak@1"]="Oak Wood Planks",
+  ["chisel:planks-oak@10"]="Oak Wood Planks",
+  ["chisel:planks-oak@11"]="Oak Wood Planks",
+  ["chisel:planks-oak@12"]="Oak Wood Planks",
+  ["chisel:planks-oak@13"]="Oak Wood Planks",
+  ["chisel:planks-oak@14"]="Oak Wood Planks",
+  ["chisel:planks-oak@2"]="Oak Wood Planks",
+  ["chisel:planks-oak@3"]="Oak Wood Planks",
+  ["chisel:planks-oak@4"]="Oak Wood Planks",
+  ["chisel:planks-oak@5"]="Oak Wood Planks",
+  ["chisel:planks-oak@6"]="Oak Wood Planks",
+  ["chisel:planks-oak@7"]="Oak Wood Planks",
+  ["chisel:planks-oak@8"]="Oak Wood Planks",
+  ["chisel:planks-oak@9"]="Oak Wood Planks",
+  ["chisel:planks-spruce@0"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@1"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@10"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@11"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@12"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@13"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@14"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@2"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@3"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@4"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@5"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@6"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@7"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@8"]="Spruce Wood Planks",
+  ["chisel:planks-spruce@9"]="Spruce Wood Planks",
+  ["chisel:stonebrick1@0"]="Chiseled Stone",
+  ["chisel:stonebrick1@1"]="Chiseled Stone",
+  ["chisel:stonebrick1@2"]="Chiseled Stone",
+  ["chisel:stonebrick1@3"]="Chiseled Stone",
+  ["chisel:stonebrick1@4"]="Chiseled Stone",
+  ["chisel:stonebrick1@5"]="Chiseled Stone",
+  ["chisel:stonebrick1@6"]="Chiseled Stone",
+  ["chisel:stonebrick1@7"]="Chiseled Stone",
+  ["chisel:stonebrick1@8"]="Chiseled Stone",
+  ["chisel:stonebrick1@9"]="Chiseled Stone",
+  ["chisel:stonebrick2@0"]="Chiseled Stone",
+  ["chisel:stonebrick2@1"]="Chiseled Stone",
+  ["chisel:stonebrick2@2"]="Chiseled Stone",
+  ["chisel:stonebrick2@3"]="Chiseled Stone",
+  ["chisel:stonebrick2@4"]="Chiseled Stone",
+  ["chisel:stonebrick2@5"]="Chiseled Stone",
+  ["chisel:stonebrick2@6"]="Chiseled Stone",
+  ["chisel:stonebrick2@7"]="Chiseled Stone",
+  ["chisel:stonebrick2@8"]="Chiseled Stone",
+  ["chisel:stonebrick2@9"]="Chiseled Stone",
+  ["chisel:stonebrick@0"]="Chiseled Stone",
+  ["chisel:stonebrick@1"]="Chiseled Stone",
+  ["chisel:stonebrick@10"]="Chiseled Stone",
+  ["chisel:stonebrick@11"]="Chiseled Stone",
+  ["chisel:stonebrick@12"]="Chiseled Stone",
+  ["chisel:stonebrick@13"]="Chiseled Stone",
+  ["chisel:stonebrick@14"]="Chiseled Stone",
+  ["chisel:stonebrick@15"]="Chiseled Stone",
+  ["chisel:stonebrick@2"]="Chiseled Stone",
+  ["chisel:stonebrick@3"]="Chiseled Stone",
+  ["chisel:stonebrick@4"]="Chiseled Stone",
+  ["chisel:stonebrick@5"]="Chiseled Stone",
+  ["chisel:stonebrick@6"]="Chiseled Stone",
+  ["chisel:stonebrick@7"]="Chiseled Stone",
+  ["chisel:stonebrick@8"]="Chiseled Stone",
+  ["chisel:stonebrick@9"]="Chiseled Stone",
+  ["chiselsandbits:mirrorprint@*"]="Mirror Chisel Design",
+  ["chiselsandbits:negativeprint@*"]="Negative Chisel Design",
+  ["chiselsandbits:positiveprint@*"]="Positive Chisel Design",
+  ["computercraft:turtle@0"]="Turtle",
+  ["computronics:cipher@*"]="Cipher Block",
+  ["computronics:iron_note_block@*"]="Iron Note Block",
+  ["computronics:speaker@*"]="Speaker",
+  ["computronics:tape_reader@*"]="Tape Drive",
+  ["crimsonrevelations:crimson_fabric@*"]="Crimson Fabric",
+  ["crimsonrevelations:crimson_fabric@0"]="Crimson Fabric",
+  ["crimsonrevelations:crimson_plate@*"]="Crimson Plate",
+  ["energycontrol:item_card@0"]="Energy Sensor Card",
+  ["energycontrol:item_card@1"]="Counter Sensor Card",
+  ["energycontrol:item_card@10"]="Energy Array Card",
+  ["energycontrol:item_card@11"]="Liquid Array Card",
+  ["energycontrol:item_card@13"]="Remote Toggle Card",
+  ["energycontrol:item_card@14"]="Remote Vanilla Card",
+  ["energycontrol:item_card@15"]="Remote Inventory Card",
+  ["energycontrol:item_card@16"]="Remote Redstone Card",
+  ["energycontrol:item_card@2"]="Liquid Sensor Card",
+  ["energycontrol:item_card@23"]="Galacticraft Sensor Card",
+  ["energycontrol:item_card@3"]="Advanced Liquid Sensor Card",
+  ["energycontrol:item_card@4"]="IC2 Sensor Card",
+  ["energycontrol:item_component@0"]="Advanced Circuit",
+  ["energycontrol:item_component@2"]="Machine Casing",
+  ["exchangers:diamond_exchanger@*"]="Diamond Exchanger",
+  ["exchangers:emerald_exchanger@*"]="Emerald Exchanger",
+  ["exchangers:exchanger_core_tier1@*"]="Exchanger Core (Tier 1)",
+  ["exchangers:exchanger_core_tier2@*"]="Exchanger Core (Tier 2)",
+  ["exchangers:exchanger_core_tier3@*"]="Exchanger Core (Tier 3)",
+  ["exchangers:golden_exchanger@*"]="Golden Exchanger",
+  ["exchangers:iron_exchanger@*"]="Iron Exchanger",
+  ["exchangers:obsidian_exchanger@*"]="Obsidian Exchanger",
+  ["exchangers:stone_exchanger@*"]="Stone Exchanger",
+  ["exchangers:wooden_exchanger@*"]="Wooden Exchanger",
+  ["extrabees:honey_drop@0"]="Energy Drop",
+  ["extrabees:misc@1"]="Diamond Fragment",
+  ["extrabees:misc@10"]="Copper Grains",
+  ["extrabees:misc@11"]="Tin Grains",
+  ["extrabees:misc@12"]="Nickel Grains",
+  ["extrabees:misc@13"]="Lead Grains",
+  ["extrabees:misc@14"]="Zinc Grains",
+  ["extrabees:misc@15"]="Titanium Grains",
+  ["extrabees:misc@18"]="Coal Grains",
+  ["extrabees:misc@19"]="Red Dye",
+  ["extrabees:misc@2"]="Emerald Fragment",
+  ["extrabees:misc@20"]="Yellow Dye",
+  ["extrabees:misc@21"]="Blue Dye",
+  ["extrabees:misc@22"]="Green Dye",
+  ["extrabees:misc@23"]="White Dye",
+  ["extrabees:misc@24"]="Black Dye",
+  ["extrabees:misc@25"]="Brown Dye",
+  ["extrabees:misc@3"]="Ruby Fragment",
+  ["extrabees:misc@4"]="Sapphire Fragment",
+  ["extrabees:misc@5"]="Lapis Fragment",
+  ["extrabees:misc@6"]="Iron Grains",
+  ["extrabees:misc@7"]="Gold Grains",
+  ["extrabees:misc@8"]="Silver Grains",
+  ["extratrees:food@1"]="Orange",
+  ["extratrees:leaves.decorative.0@*"]="Orchard Apple Leaves",
+  ["extratrees:leaves.decorative.1@*"]="Tangerine Leaves",
+  ["extratrees:leaves.decorative.2@*"]="Common Alder Leaves",
+  ["extratrees:leaves.decorative.3@*"]="Great Sallow Leaves",
+  ["extratrees:leaves.decorative.4@*"]="Purpleheart Leaves",
+  ["extratrees:leaves.decorative.5@*"]="Blueberry Leaves",
+  ["extratrees:leaves.decorative.6@*"]="Dwarf Hazel Leaves",
+  ["extratrees:leaves.default.0@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.10@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.11@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.12@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.13@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.14@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.15@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.16@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.17@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.18@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.19@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.1@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.20@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.21@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.22@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.23@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.24@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.2@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.3@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.4@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.5@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.6@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.7@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.8@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.9@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.0@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.10@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.11@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.12@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.13@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.14@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.1@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.2@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.3@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.4@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.5@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.6@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.7@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.8@*"]="trees.grammar.leaves.type",
+  ["extratrees:leaves.default.fruit.9@*"]="trees.grammar.leaves.type",
+  ["extratrees:logs.0@0"]="Apple Wood",
+  ["extratrees:logs.0@1"]="Fig Wood",
+  ["extratrees:logs.0@2"]="Butternut Wood",
+  ["extratrees:logs.0@3"]="Whitebeam Wood",
+  ["extratrees:logs.1@0"]="Rowan Wood",
+  ["extratrees:logs.1@1"]="Hemlock Wood",
+  ["extratrees:logs.1@2"]="Ash Wood",
+  ["extratrees:logs.1@3"]="Alder Wood",
+  ["extratrees:logs.2@0"]="Beech Wood",
+  ["extratrees:logs.2@1"]="Hawthorn Wood",
+  ["extratrees:logs.2@2"]="Banana Wood",
+  ["extratrees:logs.2@3"]="Yew Wood",
+  ["extratrees:logs.3@0"]="Cypress Wood",
+  ["extratrees:logs.3@1"]="Fir Wood",
+  ["extratrees:logs.3@2"]="Hazel Wood",
+  ["extratrees:logs.3@3"]="Hickory Wood",
+  ["extratrees:logs.4@0"]="Elm Wood",
+  ["extratrees:logs.4@1"]="Elder Wood",
+  ["extratrees:logs.4@2"]="Holly Wood",
+  ["extratrees:logs.4@3"]="Hornbeam Wood",
+  ["extratrees:logs.5@0"]="Cedar Wood",
+  ["extratrees:logs.5@1"]="Olive Wood",
+  ["extratrees:logs.5@2"]="Sweetgum Wood",
+  ["extratrees:logs.5@3"]="Locust Wood",
+  ["extratrees:logs.6@0"]="Pear Wood",
+  ["extratrees:logs.6@1"]="Maclura Wood",
+  ["extratrees:logs.6@2"]="Brazilwood Wood",
+  ["extratrees:logs.6@3"]="Logwood Wood",
+  ["extratrees:logs.7@0"]="Rosewood Wood",
+  ["extratrees:logs.7@1"]="Purpleheart Wood",
+  ["extratrees:logs.7@2"]="Iroko Wood",
+  ["extratrees:logs.7@3"]="Gingko Wood",
+  ["extratrees:logs.8@1"]="Box Wood",
+  ["extratrees:logs.8@2"]="Syzgium Wood",
+  ["extratrees:logs.8@3"]="Pink Ivory Wood",
+  ["extratrees:logs.9@1"]="Eucalyptus Wood",
+  ["extratrees:logs.9@2"]="Cherry Wood",
+  ["extratrees:logs.9@3"]="Cinnamon Wood",
+  ["extratrees:logs.fireproof.0@0"]="Apple Wood (Fireproof)",
+  ["extratrees:logs.fireproof.0@1"]="Fig Wood (Fireproof)",
+  ["extratrees:logs.fireproof.0@2"]="Butternut Wood (Fireproof)",
+  ["extratrees:logs.fireproof.0@3"]="Whitebeam Wood (Fireproof)",
+  ["extratrees:logs.fireproof.1@0"]="Rowan Wood (Fireproof)",
+  ["extratrees:logs.fireproof.1@1"]="Hemlock Wood (Fireproof)",
+  ["extratrees:logs.fireproof.1@2"]="Ash Wood (Fireproof)",
+  ["extratrees:logs.fireproof.1@3"]="Alder Wood (Fireproof)",
+  ["extratrees:logs.fireproof.2@0"]="Beech Wood (Fireproof)",
+  ["extratrees:logs.fireproof.2@1"]="Hawthorn Wood (Fireproof)",
+  ["extratrees:logs.fireproof.2@2"]="Banana Wood (Fireproof)",
+  ["extratrees:logs.fireproof.2@3"]="Yew Wood (Fireproof)",
+  ["extratrees:logs.fireproof.3@0"]="Cypress Wood (Fireproof)",
+  ["extratrees:logs.fireproof.3@1"]="Fir Wood (Fireproof)",
+  ["extratrees:logs.fireproof.3@2"]="Hazel Wood (Fireproof)",
+  ["extratrees:logs.fireproof.3@3"]="Hickory Wood (Fireproof)",
+  ["extratrees:logs.fireproof.4@0"]="Elm Wood (Fireproof)",
+  ["extratrees:logs.fireproof.4@1"]="Elder Wood (Fireproof)",
+  ["extratrees:logs.fireproof.4@2"]="Holly Wood (Fireproof)",
+  ["extratrees:logs.fireproof.4@3"]="Hornbeam Wood (Fireproof)",
+  ["extratrees:logs.fireproof.5@0"]="Cedar Wood (Fireproof)",
+  ["extratrees:logs.fireproof.5@1"]="Olive Wood (Fireproof)",
+  ["extratrees:logs.fireproof.5@2"]="Sweetgum Wood (Fireproof)",
+  ["extratrees:logs.fireproof.5@3"]="Locust Wood (Fireproof)",
+  ["extratrees:logs.fireproof.6@0"]="Pear Wood (Fireproof)",
+  ["extratrees:logs.fireproof.6@1"]="Maclura Wood (Fireproof)",
+  ["extratrees:logs.fireproof.6@2"]="Brazilwood Wood (Fireproof)",
+  ["extratrees:logs.fireproof.6@3"]="Logwood Wood (Fireproof)",
+  ["extratrees:logs.fireproof.7@0"]="Rosewood Wood (Fireproof)",
+  ["extratrees:logs.fireproof.7@1"]="Purpleheart Wood (Fireproof)",
+  ["extratrees:logs.fireproof.7@2"]="Iroko Wood (Fireproof)",
+  ["extratrees:logs.fireproof.7@3"]="Gingko Wood (Fireproof)",
+  ["extratrees:logs.fireproof.8@1"]="Box Wood (Fireproof)",
+  ["extratrees:logs.fireproof.8@2"]="Syzgium Wood (Fireproof)",
+  ["extratrees:logs.fireproof.8@3"]="Pink Ivory Wood (Fireproof)",
+  ["extratrees:logs.fireproof.9@1"]="Eucalyptus Wood (Fireproof)",
+  ["extratrees:logs.fireproof.9@2"]="Cherry Wood (Fireproof)",
+  ["extratrees:logs.fireproof.9@3"]="Cinnamon Wood (Fireproof)",
+  ["extratrees:planks.0@*"]="Apple Wood Planks",
+  ["extratrees:planks.1@*"]="Elm Wood Planks",
+  ["extratrees:planks.2@*"]="Eucalyptus Wood Planks",
+  ["extratrees:planks.fireproof.0@*"]="Apple Wood Planks (Fireproof)",
+  ["extratrees:planks.fireproof.1@*"]="Elm Wood Planks (Fireproof)",
+  ["extratrees:planks.fireproof.2@*"]="Eucalyptus Wood Planks (Fireproof)",
+  ["fairylights:light@1"]="Red Fairy Light",
+  ["fairylights:light@10"]="Lime Fairy Light",
+  ["fairylights:light@11"]="Yellow Fairy Light",
+  ["fairylights:light@113"]="Red Jack o'Lantern",
+  ["fairylights:light@114"]="Green Jack o'Lantern",
+  ["fairylights:light@115"]="Brown Jack o'Lantern",
+  ["fairylights:light@116"]="Blue Jack o'Lantern",
+  ["fairylights:light@117"]="Purple Jack o'Lantern",
+  ["fairylights:light@118"]="Cyan Jack o'Lantern",
+  ["fairylights:light@119"]="Light Gray Jack o'Lantern",
+  ["fairylights:light@12"]="Light Blue Fairy Light",
+  ["fairylights:light@120"]="Gray Jack o'Lantern",
+  ["fairylights:light@121"]="Pink Jack o'Lantern",
+  ["fairylights:light@122"]="Lime Jack o'Lantern",
+  ["fairylights:light@123"]="Yellow Jack o'Lantern",
+  ["fairylights:light@124"]="Light Blue Jack o'Lantern",
+  ["fairylights:light@125"]="Magenta Jack o'Lantern",
+  ["fairylights:light@126"]="Orange Jack o'Lantern",
+  ["fairylights:light@127"]="White Jack o'Lantern",
+  ["fairylights:light@129"]="Red Skull Light",
+  ["fairylights:light@13"]="Magenta Fairy Light",
+  ["fairylights:light@130"]="Green Skull Light",
+  ["fairylights:light@131"]="Brown Skull Light",
+  ["fairylights:light@132"]="Blue Skull Light",
+  ["fairylights:light@133"]="Purple Skull Light",
+  ["fairylights:light@134"]="Cyan Skull Light",
+  ["fairylights:light@135"]="Light Gray Skull Light",
+  ["fairylights:light@136"]="Gray Skull Light",
+  ["fairylights:light@137"]="Pink Skull Light",
+  ["fairylights:light@138"]="Lime Skull Light",
+  ["fairylights:light@139"]="Yellow Skull Light",
+  ["fairylights:light@14"]="Orange Fairy Light",
+  ["fairylights:light@140"]="Light Blue Skull Light",
+  ["fairylights:light@141"]="Magenta Skull Light",
+  ["fairylights:light@142"]="Orange Skull Light",
+  ["fairylights:light@143"]="White Skull Light",
+  ["fairylights:light@145"]="Red Ghost Light",
+  ["fairylights:light@146"]="Green Ghost Light",
+  ["fairylights:light@147"]="Brown Ghost Light",
+  ["fairylights:light@148"]="Blue Ghost Light",
+  ["fairylights:light@149"]="Purple Ghost Light",
+  ["fairylights:light@15"]="White Fairy Light",
+  ["fairylights:light@150"]="Cyan Ghost Light",
+  ["fairylights:light@151"]="Light Gray Ghost Light",
+  ["fairylights:light@152"]="Gray Ghost Light",
+  ["fairylights:light@153"]="Pink Ghost Light",
+  ["fairylights:light@154"]="Lime Ghost Light",
+  ["fairylights:light@155"]="Yellow Ghost Light",
+  ["fairylights:light@156"]="Light Blue Ghost Light",
+  ["fairylights:light@157"]="Magenta Ghost Light",
+  ["fairylights:light@158"]="Orange Ghost Light",
+  ["fairylights:light@159"]="White Ghost Light",
+  ["fairylights:light@161"]="Red Spider Light",
+  ["fairylights:light@162"]="Green Spider Light",
+  ["fairylights:light@163"]="Brown Spider Light",
+  ["fairylights:light@164"]="Blue Spider Light",
+  ["fairylights:light@165"]="Purple Spider Light",
+  ["fairylights:light@166"]="Cyan Spider Light",
+  ["fairylights:light@167"]="Light Gray Spider Light",
+  ["fairylights:light@168"]="Gray Spider Light",
+  ["fairylights:light@169"]="Pink Spider Light",
+  ["fairylights:light@17"]="Red Paper Lantern",
+  ["fairylights:light@170"]="Lime Spider Light",
+  ["fairylights:light@171"]="Yellow Spider Light",
+  ["fairylights:light@172"]="Light Blue Spider Light",
+  ["fairylights:light@173"]="Magenta Spider Light",
+  ["fairylights:light@174"]="Orange Spider Light",
+  ["fairylights:light@175"]="White Spider Light",
+  ["fairylights:light@177"]="Red Witch Light",
+  ["fairylights:light@178"]="Green Witch Light",
+  ["fairylights:light@179"]="Brown Witch Light",
+  ["fairylights:light@18"]="Green Paper Lantern",
+  ["fairylights:light@180"]="Blue Witch Light",
+  ["fairylights:light@181"]="Purple Witch Light",
+  ["fairylights:light@182"]="Cyan Witch Light",
+  ["fairylights:light@183"]="Light Gray Witch Light",
+  ["fairylights:light@184"]="Gray Witch Light",
+  ["fairylights:light@185"]="Pink Witch Light",
+  ["fairylights:light@186"]="Lime Witch Light",
+  ["fairylights:light@187"]="Yellow Witch Light",
+  ["fairylights:light@188"]="Light Blue Witch Light",
+  ["fairylights:light@189"]="Magenta Witch Light",
+  ["fairylights:light@19"]="Brown Paper Lantern",
+  ["fairylights:light@190"]="Orange Witch Light",
+  ["fairylights:light@191"]="White Witch Light",
+  ["fairylights:light@193"]="Red Snowflake Light",
+  ["fairylights:light@194"]="Green Snowflake Light",
+  ["fairylights:light@195"]="Brown Snowflake Light",
+  ["fairylights:light@196"]="Blue Snowflake Light",
+  ["fairylights:light@197"]="Purple Snowflake Light",
+  ["fairylights:light@198"]="Cyan Snowflake Light",
+  ["fairylights:light@199"]="Light Gray Snowflake Light",
+  ["fairylights:light@2"]="Green Fairy Light",
+  ["fairylights:light@20"]="Blue Paper Lantern",
+  ["fairylights:light@200"]="Gray Snowflake Light",
+  ["fairylights:light@201"]="Pink Snowflake Light",
+  ["fairylights:light@202"]="Lime Snowflake Light",
+  ["fairylights:light@203"]="Yellow Snowflake Light",
+  ["fairylights:light@204"]="Light Blue Snowflake Light",
+  ["fairylights:light@205"]="Magenta Snowflake Light",
+  ["fairylights:light@206"]="Orange Snowflake Light",
+  ["fairylights:light@207"]="White Snowflake Light",
+  ["fairylights:light@209"]="Red Icicle Lights",
+  ["fairylights:light@21"]="Purple Paper Lantern",
+  ["fairylights:light@210"]="Green Icicle Lights",
+  ["fairylights:light@211"]="Brown Icicle Lights",
+  ["fairylights:light@212"]="Blue Icicle Lights",
+  ["fairylights:light@213"]="Purple Icicle Lights",
+  ["fairylights:light@214"]="Cyan Icicle Lights",
+  ["fairylights:light@215"]="Light Gray Icicle Lights",
+  ["fairylights:light@216"]="Gray Icicle Lights",
+  ["fairylights:light@217"]="Pink Icicle Lights",
+  ["fairylights:light@218"]="Lime Icicle Lights",
+  ["fairylights:light@219"]="Yellow Icicle Lights",
+  ["fairylights:light@22"]="Cyan Paper Lantern",
+  ["fairylights:light@220"]="Light Blue Icicle Lights",
+  ["fairylights:light@221"]="Magenta Icicle Lights",
+  ["fairylights:light@222"]="Orange Icicle Lights",
+  ["fairylights:light@223"]="White Icicle Lights",
+  ["fairylights:light@225"]="Red Meteor Light",
+  ["fairylights:light@226"]="Green Meteor Light",
+  ["fairylights:light@227"]="Brown Meteor Light",
+  ["fairylights:light@228"]="Blue Meteor Light",
+  ["fairylights:light@229"]="Purple Meteor Light",
+  ["fairylights:light@23"]="Light Gray Paper Lantern",
+  ["fairylights:light@230"]="Cyan Meteor Light",
+  ["fairylights:light@231"]="Light Gray Meteor Light",
+  ["fairylights:light@232"]="Gray Meteor Light",
+  ["fairylights:light@233"]="Pink Meteor Light",
+  ["fairylights:light@234"]="Lime Meteor Light",
+  ["fairylights:light@235"]="Yellow Meteor Light",
+  ["fairylights:light@236"]="Light Blue Meteor Light",
+  ["fairylights:light@237"]="Magenta Meteor Light",
+  ["fairylights:light@238"]="Orange Meteor Light",
+  ["fairylights:light@239"]="White Meteor Light",
+  ["fairylights:light@24"]="Gray Paper Lantern",
+  ["fairylights:light@25"]="Pink Paper Lantern",
+  ["fairylights:light@26"]="Lime Paper Lantern",
+  ["fairylights:light@27"]="Yellow Paper Lantern",
+  ["fairylights:light@28"]="Light Blue Paper Lantern",
+  ["fairylights:light@29"]="Magenta Paper Lantern",
+  ["fairylights:light@3"]="Brown Fairy Light",
+  ["fairylights:light@30"]="Orange Paper Lantern",
+  ["fairylights:light@31"]="White Paper Lantern",
+  ["fairylights:light@33"]="Red Orb Lantern",
+  ["fairylights:light@34"]="Green Orb Lantern",
+  ["fairylights:light@35"]="Brown Orb Lantern",
+  ["fairylights:light@36"]="Blue Orb Lantern",
+  ["fairylights:light@37"]="Purple Orb Lantern",
+  ["fairylights:light@38"]="Cyan Orb Lantern",
+  ["fairylights:light@39"]="Light Gray Orb Lantern",
+  ["fairylights:light@4"]="Blue Fairy Light",
+  ["fairylights:light@40"]="Gray Orb Lantern",
+  ["fairylights:light@41"]="Pink Orb Lantern",
+  ["fairylights:light@42"]="Lime Orb Lantern",
+  ["fairylights:light@43"]="Yellow Orb Lantern",
+  ["fairylights:light@44"]="Light Blue Orb Lantern",
+  ["fairylights:light@45"]="Magenta Orb Lantern",
+  ["fairylights:light@46"]="Orange Orb Lantern",
+  ["fairylights:light@47"]="White Orb Lantern",
+  ["fairylights:light@49"]="Red Flower Light",
+  ["fairylights:light@5"]="Purple Fairy Light",
+  ["fairylights:light@50"]="Green Flower Light",
+  ["fairylights:light@51"]="Brown Flower Light",
+  ["fairylights:light@52"]="Blue Flower Light",
+  ["fairylights:light@53"]="Purple Flower Light",
+  ["fairylights:light@54"]="Cyan Flower Light",
+  ["fairylights:light@55"]="Light Gray Flower Light",
+  ["fairylights:light@56"]="Gray Flower Light",
+  ["fairylights:light@57"]="Pink Flower Light",
+  ["fairylights:light@58"]="Lime Flower Light",
+  ["fairylights:light@59"]="Yellow Flower Light",
+  ["fairylights:light@6"]="Cyan Fairy Light",
+  ["fairylights:light@60"]="Light Blue Flower Light",
+  ["fairylights:light@61"]="Magenta Flower Light",
+  ["fairylights:light@62"]="Orange Flower Light",
+  ["fairylights:light@63"]="White Flower Light",
+  ["fairylights:light@65"]="Red Ornate Lantern",
+  ["fairylights:light@66"]="Green Ornate Lantern",
+  ["fairylights:light@67"]="Brown Ornate Lantern",
+  ["fairylights:light@68"]="Blue Ornate Lantern",
+  ["fairylights:light@69"]="Purple Ornate Lantern",
+  ["fairylights:light@7"]="Light Gray Fairy Light",
+  ["fairylights:light@70"]="Cyan Ornate Lantern",
+  ["fairylights:light@71"]="Light Gray Ornate Lantern",
+  ["fairylights:light@72"]="Gray Ornate Lantern",
+  ["fairylights:light@73"]="Pink Ornate Lantern",
+  ["fairylights:light@74"]="Lime Ornate Lantern",
+  ["fairylights:light@75"]="Yellow Ornate Lantern",
+  ["fairylights:light@76"]="Light Blue Ornate Lantern",
+  ["fairylights:light@77"]="Magenta Ornate Lantern",
+  ["fairylights:light@78"]="Orange Ornate Lantern",
+  ["fairylights:light@79"]="White Ornate Lantern",
+  ["fairylights:light@8"]="Gray Fairy Light",
+  ["fairylights:light@81"]="Red Oil Lantern",
+  ["fairylights:light@82"]="Green Oil Lantern",
+  ["fairylights:light@83"]="Brown Oil Lantern",
+  ["fairylights:light@84"]="Blue Oil Lantern",
+  ["fairylights:light@85"]="Purple Oil Lantern",
+  ["fairylights:light@86"]="Cyan Oil Lantern",
+  ["fairylights:light@87"]="Light Gray Oil Lantern",
+  ["fairylights:light@88"]="Gray Oil Lantern",
+  ["fairylights:light@89"]="Pink Oil Lantern",
+  ["fairylights:light@9"]="Pink Fairy Light",
+  ["fairylights:light@90"]="Lime Oil Lantern",
+  ["fairylights:light@91"]="Yellow Oil Lantern",
+  ["fairylights:light@92"]="Light Blue Oil Lantern",
+  ["fairylights:light@93"]="Magenta Oil Lantern",
+  ["fairylights:light@94"]="Orange Oil Lantern",
+  ["fairylights:light@95"]="White Oil Lantern",
+  ["fairylights:pennant@1"]="Red Pennant",
+  ["fairylights:pennant@10"]="Lime Pennant",
+  ["fairylights:pennant@11"]="Yellow Pennant",
+  ["fairylights:pennant@12"]="Light Blue Pennant",
+  ["fairylights:pennant@13"]="Magenta Pennant",
+  ["fairylights:pennant@14"]="Orange Pennant",
+  ["fairylights:pennant@15"]="White Pennant",
+  ["fairylights:pennant@2"]="Green Pennant",
+  ["fairylights:pennant@3"]="Brown Pennant",
+  ["fairylights:pennant@4"]="Blue Pennant",
+  ["fairylights:pennant@5"]="Purple Pennant",
+  ["fairylights:pennant@6"]="Cyan Pennant",
+  ["fairylights:pennant@7"]="Light Gray Pennant",
+  ["fairylights:pennant@8"]="Gray Pennant",
+  ["fairylights:pennant@9"]="Pink Pennant",
+  ["forbiddenmagicre:black_rose@0"]="Umbral Rose",
+  ["forbiddenmagicre:log_tainted@0"]="Tainted Log",
+  ["forbiddenmagicre:tainted_stone@0"]="Tainted Stone",
+  ["forestry:ash@*"]="Ash",
+  ["forestry:ash@0"]="Ash",
+  ["forestry:bee_chest@*"]="Apiarist's Chest",
+  ["forestry:bee_combs@*"]="Honey Comb",
+  ["forestry:bee_combs@0"]="Honey Comb",
+  ["forestry:bee_combs@15"]="Mossy Comb",
+  ["forestry:bee_combs@16"]="Mellow Comb",
+  ["forestry:bee_combs@2"]="Simmering Comb",
+  ["forestry:bee_combs@3"]="Stringy Comb",
+  ["forestry:bee_combs@4"]="Frozen Comb",
+  ["forestry:bee_combs@5"]="Dripping Comb",
+  ["forestry:bee_combs@6"]="Silky Comb",
+  ["forestry:bee_combs@7"]="Parched Comb",
+  ["forestry:beeswax@*"]="Beeswax",
+  ["forestry:bronze_pickaxe@*"]="Survivalist's Pickaxe",
+  ["forestry:bronze_shovel@*"]="Survivalist's Shovel",
+  ["forestry:can@*"]="Can",
+  ["forestry:capsule@*"]="Wax Capsule",
+  ["forestry:carton@*"]="Carton",
+  ["forestry:climatiser@0"]="Greenhouse Hygroregulator",
+  ["forestry:crafting_material@2"]="Silk Wisp",
+  ["forestry:crafting_material@3"]="Woven Silk",
+  ["forestry:crafting_material@6"]="Scented Paneling",
+  ["forestry:fertilizer_bio@*"]="Compost",
+  ["forestry:fertilizer_compound@*"]="Fertilizer",
+  ["forestry:flexible_casing@*"]="Flexible Casing",
+  ["forestry:frame_proven@0"]="Proven Frame",
+  ["forestry:frame_untreated@*"]="Untreated Frame",
+  ["forestry:fruits@4"]="Plum",
+  ["forestry:greenhouse.window@*"]="Greenhouse Window",
+  ["forestry:greenhouse.window_up@*"]="Greenhouse Roof Window",
+  ["forestry:greenhouse@0"]="Greenhouse Block",
+  ["forestry:hardened_machine@*"]="Hardened Casing",
+  ["forestry:honey_drop@*"]="Honey Drop",
+  ["forestry:honey_drop@0"]="Honey Drop",
+  ["forestry:honeydew@*"]="Honeydew",
+  ["forestry:honeydew@0"]="Honeydew",
+  ["forestry:impregnated_casing@*"]="Impregnated Casing",
+  ["forestry:impregnated_casing@0"]="Impregnated Casing",
+  ["forestry:ingot_bronze@0"]="Bronze Ingot",
+  ["forestry:ingot_copper@0"]="Copper Ingot",
+  ["forestry:ingot_tin@0"]="Tin Ingot",
+  ["forestry:leaves.decorative.0@*"]="Apple Oak Leaves",
+  ["forestry:leaves.decorative.1@*"]="Teak Leaves",
+  ["forestry:leaves.decorative.2@*"]="Papaya Leaves",
+  ["forestry:leaves.default.0@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.1@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.2@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.3@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.4@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.5@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.6@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.7@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.8@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.fruit.0@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves.default.fruit.1@*"]="trees.grammar.leaves.type",
+  ["forestry:leaves@*"]="trees.grammar.leaves.type",
+  ["forestry:logs.0@0"]="Larch Wood",
+  ["forestry:logs.0@1"]="Teak Wood",
+  ["forestry:logs.0@2"]="Desert Acacia Wood",
+  ["forestry:logs.0@3"]="Lime Wood",
+  ["forestry:logs.1@0"]="Chestnut Wood",
+  ["forestry:logs.1@1"]="Wenge Wood",
+  ["forestry:logs.1@2"]="Baobab Wood",
+  ["forestry:logs.1@3"]="Sequoia Wood",
+  ["forestry:logs.2@0"]="Kapok Wood",
+  ["forestry:logs.2@1"]="Ebony Wood",
+  ["forestry:logs.2@2"]="Mahogany Wood",
+  ["forestry:logs.2@3"]="Balsa Wood",
+  ["forestry:logs.3@0"]="Willow Wood",
+  ["forestry:logs.3@1"]="Walnut Wood",
+  ["forestry:logs.3@2"]="Greenheart Wood",
+  ["forestry:logs.3@3"]="Cherry Wood",
+  ["forestry:logs.4@0"]="Mahoe Wood",
+  ["forestry:logs.4@1"]="Poplar Wood",
+  ["forestry:logs.4@2"]="Palm Wood",
+  ["forestry:logs.4@3"]="Papaya Wood",
+  ["forestry:logs.5@0"]="Pine Wood",
+  ["forestry:logs.5@1"]="Plum Wood",
+  ["forestry:logs.5@2"]="Maple Wood",
+  ["forestry:logs.5@3"]="Citrus Wood",
+  ["forestry:logs.6@0"]="Giant Sequoia Wood",
+  ["forestry:logs.6@1"]="Ipe Wood",
+  ["forestry:logs.6@2"]="Padauk Wood",
+  ["forestry:logs.6@3"]="Cocobolo Wood",
+  ["forestry:logs.7@0"]="Zebrawood Wood",
+  ["forestry:logs.fireproof.0@0"]="Larch Wood (Fireproof)",
+  ["forestry:logs.fireproof.0@1"]="Teak Wood (Fireproof)",
+  ["forestry:logs.fireproof.0@3"]="Lime Wood (Fireproof)",
+  ["forestry:logs.fireproof.1@0"]="Chestnut Wood (Fireproof)",
+  ["forestry:logs.fireproof.1@1"]="Wenge Wood (Fireproof)",
+  ["forestry:logs.fireproof.1@2"]="Baobab Wood (Fireproof)",
+  ["forestry:logs.fireproof.1@3"]="Sequoia Wood (Fireproof)",
+  ["forestry:logs.fireproof.2@0"]="Kapok Wood (Fireproof)",
+  ["forestry:logs.fireproof.2@1"]="Ebony Wood (Fireproof)",
+  ["forestry:logs.fireproof.2@2"]="Mahogany Wood (Fireproof)",
+  ["forestry:logs.fireproof.2@3"]="Balsa Wood (Fireproof)",
+  ["forestry:logs.fireproof.3@0"]="Willow Wood (Fireproof)",
+  ["forestry:logs.fireproof.3@1"]="Walnut Wood (Fireproof)",
+  ["forestry:logs.fireproof.3@2"]="Greenheart Wood (Fireproof)",
+  ["forestry:logs.fireproof.3@3"]="Cherry Wood (Fireproof)",
+  ["forestry:logs.fireproof.4@0"]="Mahoe Wood (Fireproof)",
+  ["forestry:logs.fireproof.4@1"]="Poplar Wood (Fireproof)",
+  ["forestry:logs.fireproof.4@2"]="Palm Wood (Fireproof)",
+  ["forestry:logs.fireproof.4@3"]="Papaya Wood (Fireproof)",
+  ["forestry:logs.fireproof.5@0"]="Pine Wood (Fireproof)",
+  ["forestry:logs.fireproof.5@1"]="Plum Wood (Fireproof)",
+  ["forestry:logs.fireproof.5@2"]="Maple Wood (Fireproof)",
+  ["forestry:logs.fireproof.5@3"]="Citrus Wood (Fireproof)",
+  ["forestry:logs.fireproof.6@0"]="Giant Sequoia Wood (Fireproof)",
+  ["forestry:logs.fireproof.6@1"]="Ipe Wood (Fireproof)",
+  ["forestry:logs.fireproof.6@2"]="Padauk Wood (Fireproof)",
+  ["forestry:logs.fireproof.6@3"]="Cocobolo Wood (Fireproof)",
+  ["forestry:logs.fireproof.7@0"]="Zebrawood Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.0@0"]="Oak Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.0@1"]="Spruce Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.0@2"]="Birch Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.0@3"]="Jungle Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.1@0"]="Acacia Wood (Fireproof)",
+  ["forestry:logs.vanilla.fireproof.1@1"]="Dark Oak Wood (Fireproof)",
+  ["forestry:mulch@0"]="Mulch",
+  ["forestry:oak_stick@*"]="Impregnated Stick",
+  ["forestry:oak_stick@0"]="Impregnated Stick",
+  ["forestry:peat@*"]="Peat",
+  ["forestry:planks.0@*"]="Larch Wood Planks",
+  ["forestry:planks.1@*"]="Mahoe Wood Planks",
+  ["forestry:planks.fireproof.0@*"]="Larch Wood Planks (Fireproof)",
+  ["forestry:planks.fireproof.1@*"]="Mahoe Wood Planks (Fireproof)",
+  ["forestry:planks.vanilla.fireproof.0@*"]="Oak Wood Planks (Fireproof)",
+  ["forestry:pollen@0"]="Pollen Cluster",
+  ["forestry:portable_alyzer@*"]="Portable Analyzer",
+  ["forestry:propolis@*"]="Propolis",
+  ["forestry:refractory_wax@*"]="Refractory Wax",
+  ["forestry:royal_jelly@*"]="Royal Jelly",
+  ["forestry:royal_jelly@0"]="Royal Jelly",
+  ["forestry:sapling_ge@*"]="tile.for.sapling_ge.name",
+  ["forestry:slabs.fireproof.0@2"]="Desert Acacia Wood Slab (Fireproof)",
+  ["forestry:stamps@*"]="Stamp (1n)",
+  ["forestry:sturdy_machine@*"]="Sturdy Casing",
+  ["forestry:thermionic_tubes@0"]="Copper Electron Tube",
+  ["forestry:thermionic_tubes@10"]="Apatine Electron Tube",
+  ["forestry:thermionic_tubes@12"]="Ender Electron Tube",
+  ["forestry:thermionic_tubes@2"]="Bronze Electron Tube",
+  ["forestry:thermionic_tubes@3"]="Iron Electron Tube",
+  ["forestry:thermionic_tubes@5"]="Diamantine Electron Tube",
+  ["forestry:thermionic_tubes@6"]="Obsidian Electron Tube",
+  ["forestry:wood_pile@*"]="Wood Pile",
+  ["forestry:wood_pile_decorative@*"]="Decorative Wood Pile",
+  ["forestry:wood_pulp@0"]="Wood Pulp",
+  ["galacticraftcore:basic_block_moon@14"]="Moon Dungeon Brick",
+  ["galacticraftcore:basic_block_moon@4"]="Moon Rock",
+  ["galacticraftcore:basic_item@10"]="Compressed Bronze",
+  ["galacticraftcore:basic_item@13"]="Basic Wafer",
+  ["galacticraftcore:basic_item@14"]="Advanced Wafer",
+  ["galacticraftcore:basic_item@3"]="Copper Ingot",
+  ["galacticraftcore:basic_item@4"]="Tin Ingot",
+  ["galacticraftcore:basic_item@6"]="Compressed Copper",
+  ["galacticraftcore:basic_item@7"]="Compressed Tin",
+  ["galacticraftcore:canister@*"]="Tin Canister",
+  ["galacticraftcore:cheese_curd@0"]="Cheese Curd",
+  ["galacticraftcore:emergency_kit@0"]="Space Emergency Kit",
+  ["galacticraftcore:food@7"]="Beef Patty (Cooked)",
+  ["galacticraftcore:fuel_canister_partial@1"]="Filled Fuel Canister",
+  ["galacticraftcore:heavy_plating@0"]="Heavy-Duty Plate",
+  ["galacticraftcore:ic2compat@7"]="Tiny Pile of Titanium Dust",
+  ["galacticraftcore:item_basic_moon@1"]="Compressed Meteoric Iron",
+  ["galacticraftcore:meteoric_iron_raw@0"]="Raw Meteoric Iron",
+  ["galacticraftcore:unlit_torch@0"]="Torch",
+  ["galacticraftplanets:asteroids_block@0"]="Asteroid Rock",
+  ["galacticraftplanets:asteroids_block@1"]="Asteroid Rock",
+  ["galacticraftplanets:asteroids_block@2"]="Asteroid Rock",
+  ["galacticraftplanets:basic_item_venus@2"]="Radioisotope Core",
+  ["galacticraftplanets:item_basic_asteroids@5"]="Heavy-Duty Plate",
+  ["galacticraftplanets:item_basic_asteroids@6"]="Compressed Titanium",
+  ["galacticraftplanets:item_basic_mars@3"]="Heavy-Duty Plate",
+  ["galacticraftplanets:item_basic_mars@5"]="Compressed Desh",
+  ["galacticraftplanets:mars@4"]="Mars Cobblestone",
+  ["galacticraftplanets:mars@7"]="Mars Dungeon Brick",
+  ["genetics:misc@3"]="Enzyme",
+  ["gravisuit:advancedchainsaw@*"]="Advanced Chainsaw",
+  ["gravisuit:advanceddrill@*"]="Advanced Diamond Drill",
+  ["gravisuit:advancedelectricjetpack@*"]="Advanced Electric Jetpack",
+  ["gravisuit:advancedlappack@*"]="Advanced Lappack",
+  ["gravisuit:advancednanochestplate@*"]="Advanced Nano Chestplate",
+  ["gravisuit:advancednuclearnanochestplate@*"]="Advanced Nuclear Nano Chestplate",
+  ["gravisuit:coolingcore@*"]="Cooling Core",
+  ["gravisuit:gravisuit@*"]="Gravitation Chestplate",
+  ["gravisuit:gravitationengine@*"]="Gravitation Engine",
+  ["gravisuit:magnetron@*"]="Magnetron",
+  ["gravisuit:superconductorcover@*"]="Super Conductor Cover",
+  ["gravisuit:ultimatelappack@*"]="Ultimate Lappack",
+  ["gravisuit:vajracore@*"]="Vajra Core",
+  ["ic2:blockfoam@0"]="Construction Foam",
+  ["ic2:blockrubsapling@0"]="Rubber Tree Sapling",
+  ["ic2:blockrubwood@0"]="Rubber Wood",
+  ["ic2:blockwall@*"]="Construction Foam Wall",
+  ["ic2:blockwool@*"]="Construction Foam Wool",
+  ["ic2:coffee@1"]="Dark Coffee",
+  ["ic2:itembarrel@*"]="Empty Booze Barrel",
+  ["ic2:itembatre@*"]="RE-Battery",
+  ["ic2:itemcellempty@1"]="Water Cell",
+  ["ic2:itemcellempty@2"]="Lava Cell",
+  ["ic2:itemfoamsprayer@*"]="CF Sprayer",
+  ["ic2:itemheatstorage@0"]="10k Coolant Cell",
+  ["ic2:itemic2boats@2"]="Rubber Boat Broken",
+  ["ic2:itemmisc@100"]="Compressed Air Cell",
+  ["ic2:itemmisc@105"]="Electrolyzed Water Cell",
+  ["ic2:itemmisc@108"]="Plasma Cell",
+  ["ic2:itemmisc@11"]="Netherrack Dust",
+  ["ic2:itemmisc@12"]="Charcoal Dust",
+  ["ic2:itemmisc@13"]="Hydrated Charcoal Dust",
+  ["ic2:itemmisc@14"]="Rare Earth Dust",
+  ["ic2:itemmisc@150"]="Grin Powder",
+  ["ic2:itemmisc@153"]="Coffee Beans",
+  ["ic2:itemmisc@158"]="Hemp Seeds",
+  ["ic2:itemmisc@159"]="Hemp",
+  ["ic2:itemmisc@200"]="Scrap",
+  ["ic2:itemmisc@202"]="UU-Matter",
+  ["ic2:itemmisc@251"]="Compressed Coal Ball",
+  ["ic2:itemmisc@253"]="Industrial Diamond",
+  ["ic2:itemmisc@256"]="Carbon Plate",
+  ["ic2:itemmisc@257"]="Advanced Alloy",
+  ["ic2:itemmisc@259"]="Dense Copper Plate",
+  ["ic2:itemmisc@263"]="Magnet",
+  ["ic2:itemmisc@264"]="Plasma Core",
+  ["ic2:itemmisc@300"]="Scrap Metal Chunk",
+  ["ic2:itemmisc@303"]="Obsidian Blade",
+  ["ic2:itemmisc@351"]="Compressed Plants",
+  ["ic2:itemmisc@352"]="H. Coal",
+  ["ic2:itemmisc@356"]="Compressed Bio Ball",
+  ["ic2:itemmisc@450"]="Rubber",
+  ["ic2:itemmisc@550"]="Re-Enriched Uranium Cell",
+  ["ic2:itemmisc@551"]="Re-Enriched Redstone Uranium Cell",
+  ["ic2:itemmisc@552"]="Re-Enriched Blaze Uranium Cell",
+  ["ic2:itemmisc@553"]="Re-Enriched EnderPearl Uranium Cell",
+  ["ic2:itemmisc@554"]="Re-Enriched NetherStar Uranium Cell",
+  ["ic2:itemmisc@555"]="Re-Enriched Charcoal Uranium Cell",
+  ["ic2:itemmisc@57"]="Redstone Enriched Uranium Ingot",
+  ["ic2:itemmisc@58"]="Blaze Enriched Uranium Ingot",
+  ["ic2:itemmisc@59"]="EnderPearl Enriched Uranium Ingot",
+  ["ic2:itemmisc@60"]="NetherStar Enriched Uranium Ingot",
+  ["ic2:itemmisc@61"]="Charcoal Enriched Uranium Ingot",
+  ["ic2:itemmisc@7"]="Hydrated Coal Dust",
+  ["ic2:itemmisc@8"]="Clay Dust",
+  ["ic2:itemmisc@9"]="Obsidian Dust",
+  ["ic2:itemnouse@0"]="No Use",
+  ["ic2:itemteas@1"]="Black Tea",
+  ["ic2:itemterrawart@0"]="Terra Wart",
+  ["ic2:leaves@0"]="Leaves",
+  ["industrialforegoing:artificial_dye@0"]="White Artificial Dye",
+  ["industrialforegoing:artificial_dye@1"]="Orange Artificial Dye",
+  ["industrialforegoing:artificial_dye@10"]="Purple Artificial Dye",
+  ["industrialforegoing:artificial_dye@11"]="Blue Artificial Dye",
+  ["industrialforegoing:artificial_dye@12"]="Brown Artificial Dye",
+  ["industrialforegoing:artificial_dye@13"]="Green Artificial Dye",
+  ["industrialforegoing:artificial_dye@14"]="Red Artificial Dye",
+  ["industrialforegoing:artificial_dye@15"]="Black Artificial Dye",
+  ["industrialforegoing:artificial_dye@2"]="Magenta Artificial Dye",
+  ["industrialforegoing:artificial_dye@3"]="Light Blue Artificial Dye",
+  ["industrialforegoing:artificial_dye@4"]="Yellow Artificial Dye",
+  ["industrialforegoing:artificial_dye@5"]="Lime Artificial Dye",
+  ["industrialforegoing:artificial_dye@6"]="Pink Artificial Dye",
+  ["industrialforegoing:artificial_dye@7"]="Gray Artificial Dye",
+  ["industrialforegoing:artificial_dye@8"]="Light Gray Artificial Dye",
+  ["industrialforegoing:artificial_dye@9"]="Cyan Artificial Dye",
+  ["industrialforegoing:conveyor@*"]="White Conveyor Belt",
+  ["industrialforegoing:dryrubber@*"]="Dry Rubber",
+  ["industrialforegoing:fertilizer@0"]="Fertilizer",
+  ["industrialforegoing:laser_lens@*"]="White Laser Lens",
+  ["industrialforegoing:laser_lens_inverted@*"]="White Laser Lens (Inverted)",
+  ["industrialforegoing:pink_slime@0"]="Pink Slime",
+  ["industrialforegoing:pink_slime_ingot@0"]="Pink Slime Ingot",
+  ["industrialforegoing:tinydryrubber@0"]="Tiny Dry Rubber",
+  ["isorropia:chocolate_milk_bucket@0"]="Chocolate Bucket",
+  ["isorropia:ink_egg@0"]="Ink Egg",
+  ["logisticspipes:chip_advanced@0"]="Advanced Chip",
+  ["logisticspipes:chip_basic@0"]="Basic Chip",
+  ["logisticspipes:chip_fpga@0"]="FPGA",
+  ["logisticspipes:module_blank@*"]="Blank Module",
+  ["logisticspipes:module_enchantment_sink@*"]="Enchantment Sink Module",
+  ["logisticspipes:module_extractor@*"]="Extractor Module",
+  ["logisticspipes:module_item_sink@*"]="ItemSink Module",
+  ["logisticspipes:pipe_basic@*"]="Basic Logistics Pipe",
+  ["logisticspipes:pipe_chassis_mk1@*"]="Logistics Chassis Mk1",
+  ["logisticspipes:pipe_chassis_mk2@*"]="Logistics Chassis Mk2",
+  ["logisticspipes:pipe_chassis_mk3@*"]="Logistics Chassis Mk3",
+  ["logisticspipes:pipe_chassis_mk4@*"]="Logistics Chassis Mk4",
+  ["logisticspipes:pipe_fluid_basic@*"]="Logistics Fluid Basic Pipe",
+  ["logisticspipes:pipe_fluid_supplier@*"]="Logistics Fluid Container Supplier",
+  ["logisticspipes:pipe_provider@*"]="Provider Logistics Pipe",
+  ["logisticspipes:pipe_request@*"]="Request Logistics Pipe",
+  ["magicbees:drop@1"]="Intellect Drop",
+  ["magicbees:pollen@0"]="Unusual Pollen",
+  ["magicbees:resource@0"]="Lore Fragment",
+  ["magicbees:resource@2"]="Concentrated Compound",
+  ["magicbees:resource@3"]="Wither Skeleton Bone Chip",
+  ["magicbees:resource@5"]="Draconic Dust",
+  ["magicbees:wax@0"]="Magic Wax",
+  ["magicbees:wax@1"]="Soulful Wax",
+  ["microblockcbe:saw_diamond@*"]="Diamond Saw",
+  ["minecraft:anvil@*"]="Anvil",
+  ["minecraft:apple@0"]="Apple",
+  ["minecraft:bed@*"]="White Bed",
+  ["minecraft:beef@*"]="Raw Beef",
+  ["minecraft:beef@0"]="Raw Beef",
+  ["minecraft:beetroot@0"]="Beetroot",
+  ["minecraft:beetroot_seeds@0"]="Beetroot Seeds",
+  ["minecraft:black_shulker_box@0"]="Black Shulker Box",
+  ["minecraft:blaze_powder@*"]="Blaze Powder",
+  ["minecraft:blaze_rod@*"]="Blaze Rod",
+  ["minecraft:blue_shulker_box@0"]="Blue Shulker Box",
+  ["minecraft:boat@*"]="Oak Boat",
+  ["minecraft:bone@*"]="Bone",
+  ["minecraft:book@*"]="Book",
+  ["minecraft:bookshelf@*"]="Bookshelf",
+  ["minecraft:bow@*"]="Bow",
+  ["minecraft:bowl@*"]="Bowl",
+  ["minecraft:bread@*"]="Bread",
+  ["minecraft:brick@*"]="Brick",
+  ["minecraft:brick_block@*"]="Bricks",
+  ["minecraft:brown_mushroom@*"]="Mushroom",
+  ["minecraft:brown_mushroom@0"]="Mushroom",
+  ["minecraft:brown_shulker_box@0"]="Brown Shulker Box",
+  ["minecraft:bucket@*"]="Bucket",
+  ["minecraft:cactus@*"]="Cactus",
+  ["minecraft:carrot@0"]="Carrot",
+  ["minecraft:chainmail_boots@*"]="Chain Boots",
+  ["minecraft:chainmail_chestplate@*"]="Chain Chestplate",
+  ["minecraft:chainmail_helmet@*"]="Chain Helmet",
+  ["minecraft:chainmail_leggings@*"]="Chain Leggings",
+  ["minecraft:chest@*"]="Oak Chest",
+  ["minecraft:chest_minecart@*"]="Chest Cart",
+  ["minecraft:chicken@*"]="Raw Chicken",
+  ["minecraft:chorus_flower@0"]="Chorus Flower",
+  ["minecraft:chorus_fruit@*"]="Chorus Fruit",
+  ["minecraft:clay@*"]="Clay",
+  ["minecraft:clay_ball@*"]="Clay",
+  ["minecraft:clock@*"]="Clock",
+  ["minecraft:coal@*"]="Coal",
+  ["minecraft:coal_ore@*"]="Coal Ore",
+  ["minecraft:cobblestone@*"]="Cobblestone",
+  ["minecraft:command_block@0"]="Command Block",
+  ["minecraft:comparator@*"]="Redstone Comparator",
+  ["minecraft:compass@*"]="Compass",
+  ["minecraft:concrete@*"]="White Concrete",
+  ["minecraft:crafting_table@*"]="Crafting Table",
+  ["minecraft:cyan_shulker_box@0"]="Cyan Shulker Box",
+  ["minecraft:diamond@*"]="Diamond",
+  ["minecraft:diamond_ore@*"]="Diamond Ore",
+  ["minecraft:diamond_pickaxe@*"]="Diamond Pickaxe",
+  ["minecraft:dirt@*"]="Dirt",
+  ["minecraft:dirt@2"]="Podzol",
+  ["minecraft:dispenser@*"]="Dispenser",
+  ["minecraft:double_plant@0"]="Sunflower",
+  ["minecraft:double_plant@1"]="Lilac",
+  ["minecraft:double_plant@4"]="Rose Bush",
+  ["minecraft:double_plant@5"]="Peony",
+  ["minecraft:dragon_egg@*"]="Dragon Egg",
+  ["minecraft:egg@*"]="Egg",
+  ["minecraft:egg@0"]="Egg",
+  ["minecraft:emerald@*"]="Emerald",
+  ["minecraft:emerald_ore@*"]="Emerald Ore",
+  ["minecraft:enchanting_table@*"]="Enchantment Table",
+  ["minecraft:end_stone@*"]="End Stone",
+  ["minecraft:ender_eye@*"]="Eye of Ender",
+  ["minecraft:ender_pearl@*"]="Ender Pearl",
+  ["minecraft:feather@*"]="Feather",
+  ["minecraft:filled_map@*"]="Map",
+  ["minecraft:fire_charge@*"]="Fire Charge",
+  ["minecraft:fish@0"]="Raw Fish",
+  ["minecraft:fish@1"]="Raw Salmon",
+  ["minecraft:flint@*"]="Flint",
+  ["minecraft:flint_and_steel@*"]="Flint and Steel",
+  ["minecraft:furnace@*"]="Furnace",
+  ["minecraft:furnace_minecart@*"]="Furnace Cart",
+  ["minecraft:ghast_tear@0"]="Ghast Tear",
+  ["minecraft:glass@*"]="Glass",
+  ["minecraft:glass_bottle@*"]="Glass Bottle",
+  ["minecraft:glass_pane@*"]="Glass Pane",
+  ["minecraft:glowstone@*"]="Glowstone",
+  ["minecraft:glowstone_dust@*"]="Glowstone Dust",
+  ["minecraft:glowstone_dust@0"]="Glowstone Dust",
+  ["minecraft:gold_block@*"]="Block of Gold",
+  ["minecraft:gold_ingot@*"]="Gold Ingot",
+  ["minecraft:gold_nugget@*"]="Gold Nugget",
+  ["minecraft:gold_ore@*"]="Gold Ore",
+  ["minecraft:golden_axe@*"]="Golden Axe",
+  ["minecraft:golden_boots@*"]="Golden Boots",
+  ["minecraft:golden_chestplate@*"]="Golden Chestplate",
+  ["minecraft:golden_helmet@*"]="Golden Helmet",
+  ["minecraft:golden_hoe@*"]="Golden Hoe",
+  ["minecraft:golden_horse_armor@*"]="Gold Horse Armor",
+  ["minecraft:golden_leggings@*"]="Golden Leggings",
+  ["minecraft:golden_pickaxe@*"]="Golden Pickaxe",
+  ["minecraft:golden_shovel@*"]="Golden Shovel",
+  ["minecraft:golden_sword@*"]="Golden Sword",
+  ["minecraft:gravel@*"]="Gravel",
+  ["minecraft:gravel@0"]="Gravel",
+  ["minecraft:gray_shulker_box@0"]="Gray Shulker Box",
+  ["minecraft:green_shulker_box@0"]="Green Shulker Box",
+  ["minecraft:gunpowder@*"]="Gunpowder",
+  ["minecraft:hay_block@*"]="Hay Bale",
+  ["minecraft:hopper@*"]="Hopper",
+  ["minecraft:hopper_minecart@*"]="Hopper Cart",
+  ["minecraft:ice@*"]="Ice",
+  ["minecraft:iron_axe@*"]="Iron Axe",
+  ["minecraft:iron_bars@*"]="Iron Bars",
+  ["minecraft:iron_block@*"]="Block of Iron",
+  ["minecraft:iron_boots@*"]="Iron Boots",
+  ["minecraft:iron_chestplate@*"]="Iron Chestplate",
+  ["minecraft:iron_helmet@*"]="Iron Helmet",
+  ["minecraft:iron_hoe@*"]="Iron Hoe",
+  ["minecraft:iron_horse_armor@*"]="Iron Horse Armor",
+  ["minecraft:iron_ingot@*"]="Iron Ingot",
+  ["minecraft:iron_leggings@*"]="Iron Leggings",
+  ["minecraft:iron_ore@*"]="Iron Ore",
+  ["minecraft:iron_pickaxe@*"]="Iron Pickaxe",
+  ["minecraft:iron_shovel@*"]="Iron Shovel",
+  ["minecraft:iron_sword@*"]="Iron Sword",
+  ["minecraft:jukebox@*"]="Jukebox",
+  ["minecraft:lapis_block@*"]="Lapis Lazuli Block",
+  ["minecraft:lapis_ore@*"]="Lapis Lazuli Ore",
+  ["minecraft:lava_bucket@*"]="Lava Bucket",
+  ["minecraft:leather@*"]="Leather",
+  ["minecraft:leather_boots@*"]="Leather Boots",
+  ["minecraft:leather_chestplate@*"]="Leather Tunic",
+  ["minecraft:leather_helmet@*"]="Leather Cap",
+  ["minecraft:leather_leggings@*"]="Leather Pants",
+  ["minecraft:leaves2@*"]="Acacia Leaves",
+  ["minecraft:leaves2@0"]="Acacia Leaves",
+  ["minecraft:leaves2@1"]="Dark Oak Leaves",
+  ["minecraft:leaves@*"]="Oak Leaves",
+  ["minecraft:leaves@0"]="Oak Leaves",
+  ["minecraft:leaves@1"]="Spruce Leaves",
+  ["minecraft:leaves@2"]="Birch Leaves",
+  ["minecraft:leaves@3"]="Jungle Leaves",
+  ["minecraft:lever@*"]="Lever",
+  ["minecraft:light_blue_shulker_box@0"]="Light Blue Shulker Box",
+  ["minecraft:light_weighted_pressure_plate@*"]="Weighted Pressure Plate (Light)",
+  ["minecraft:lime_shulker_box@0"]="Lime Shulker Box",
+  ["minecraft:lit_pumpkin@*"]="Jack o'Lantern",
+  ["minecraft:log2@*"]="Acacia Wood",
+  ["minecraft:log@*"]="Oak Wood",
+  ["minecraft:magenta_shulker_box@0"]="Magenta Shulker Box",
+  ["minecraft:magma@*"]="Magma Block",
+  ["minecraft:magma_cream@*"]="Magma Cream",
+  ["minecraft:melon@*"]="Melon",
+  ["minecraft:melon@0"]="Melon",
+  ["minecraft:milk_bucket@*"]="Milk",
+  ["minecraft:milk_bucket@0"]="Milk",
+  ["minecraft:minecart@*"]="Minecart",
+  ["minecraft:mossy_cobblestone@*"]="Moss Stone",
+  ["minecraft:mutton@*"]="Raw Mutton",
+  ["minecraft:mycelium@*"]="Mycelium",
+  ["minecraft:nether_brick@*"]="Nether Brick",
+  ["minecraft:netherbrick@*"]="Nether Brick",
+  ["minecraft:netherrack@*"]="Netherrack",
+  ["minecraft:noteblock@*"]="Note Block",
+  ["minecraft:obsidian@*"]="Obsidian",
+  ["minecraft:orange_shulker_box@0"]="Orange Shulker Box",
+  ["minecraft:packed_ice@*"]="Packed Ice",
+  ["minecraft:packed_ice@0"]="Packed Ice",
+  ["minecraft:painting@*"]="Painting",
+  ["minecraft:paper@*"]="Paper",
+  ["minecraft:pink_shulker_box@0"]="Pink Shulker Box",
+  ["minecraft:piston@*"]="Piston",
+  ["minecraft:planks@*"]="Oak Wood Planks",
+  ["minecraft:porkchop@*"]="Raw Porkchop",
+  ["minecraft:potato@*"]="Potato",
+  ["minecraft:potato@0"]="Potato",
+  ["minecraft:pumpkin@0"]="Pumpkin",
+  ["minecraft:quartz@*"]="Nether Quartz",
+  ["minecraft:quartz_block@*"]="Block of Quartz",
+  ["minecraft:quartz_ore@*"]="Nether Quartz Ore",
+  ["minecraft:rabbit@*"]="Raw Rabbit",
+  ["minecraft:rabbit_hide@0"]="Rabbit Hide",
+  ["minecraft:rail@*"]="Track",
+  ["minecraft:red_flower@*"]="Poppy",
+  ["minecraft:red_flower@0"]="Poppy",
+  ["minecraft:red_flower@1"]="Blue Orchid",
+  ["minecraft:red_flower@2"]="Allium",
+  ["minecraft:red_flower@3"]="Azure Bluet",
+  ["minecraft:red_flower@4"]="Red Tulip",
+  ["minecraft:red_flower@5"]="Orange Tulip",
+  ["minecraft:red_flower@6"]="White Tulip",
+  ["minecraft:red_flower@7"]="Pink Tulip",
+  ["minecraft:red_flower@8"]="Oxeye Daisy",
+  ["minecraft:red_mushroom@0"]="Mushroom",
+  ["minecraft:red_shulker_box@0"]="Red Shulker Box",
+  ["minecraft:redstone@*"]="Redstone",
+  ["minecraft:redstone_block@*"]="Block of Redstone",
+  ["minecraft:redstone_lamp@*"]="Redstone Lamp",
+  ["minecraft:redstone_ore@*"]="Redstone Ore",
+  ["minecraft:redstone_torch@*"]="Redstone Torch",
+  ["minecraft:repeater@*"]="Redstone Repeater",
+  ["minecraft:rotten_flesh@*"]="Rotten Flesh",
+  ["minecraft:sand@*"]="Sand",
+  ["minecraft:sand@0"]="Sand",
+  ["minecraft:sand@1"]="Red Sand",
+  ["minecraft:sandstone@*"]="Sandstone",
+  ["minecraft:sapling@*"]="Oak Sapling",
+  ["minecraft:shield@*"]="Shield",
+  ["minecraft:shulker_shell@0"]="Shulker Shell",
+  ["minecraft:silver_shulker_box@0"]="Light Gray Shulker Box",
+  ["minecraft:skull@*"]="Skeleton Skull",
+  ["minecraft:skull@0"]="Skeleton Skull",
+  ["minecraft:snowball@*"]="Snowball",
+  ["minecraft:soul_sand@*"]="Soul Sand",
+  ["minecraft:spider_eye@*"]="Spider Eye",
+  ["minecraft:spider_eye@0"]="Spider Eye",
+  ["minecraft:sponge@1"]="Wet Sponge",
+  ["minecraft:stained_glass@*"]="White Stained Glass",
+  ["minecraft:stick@*"]="Stick",
+  ["minecraft:sticky_piston@*"]="Sticky Piston",
+  ["minecraft:stone@*"]="Stone",
+  ["minecraft:stone_axe@*"]="Stone Axe",
+  ["minecraft:stone_button@*"]="Button",
+  ["minecraft:stone_pressure_plate@*"]="Stone Pressure Plate",
+  ["minecraft:stonebrick@*"]="Stone Bricks",
+  ["minecraft:string@*"]="String",
+  ["minecraft:sugar@*"]="Sugar",
+  ["minecraft:tallgrass@1"]="Grass",
+  ["minecraft:tnt@*"]="TNT",
+  ["minecraft:tnt_minecart@*"]="TNT Cart",
+  ["minecraft:trapdoor@*"]="Oak Trapdoor",
+  ["minecraft:vine@*"]="Vines",
+  ["minecraft:water_bucket@*"]="Water Bucket",
+  ["minecraft:water_bucket@0"]="Water Bucket",
+  ["minecraft:wheat@*"]="Wheat",
+  ["minecraft:wheat_seeds@*"]="Seeds",
+  ["minecraft:wheat_seeds@0"]="Seeds",
+  ["minecraft:white_shulker_box@0"]="White Shulker Box",
+  ["minecraft:wooden_pressure_plate@*"]="Oak Pressure Plate",
+  ["minecraft:wooden_slab@*"]="Oak Wood Slab",
+  ["minecraft:wool@*"]="White Wool",
+  ["minecraft:writable_book@*"]="Book and Quill",
+  ["minecraft:yellow_flower@0"]="Dandelion",
+  ["minecraft:yellow_shulker_box@0"]="Yellow Shulker Box",
+  ["mocreatures:ancient_ore@0"]="Ancient Ore [NYI]",
+  ["mocreatures:ancient_silver_boots@*"]="Ancient Silver Boots",
+  ["mocreatures:ancient_silver_chestplate@*"]="Ancient Silver Chestplate",
+  ["mocreatures:ancient_silver_helmet@*"]="Ancient Silver Helmet",
+  ["mocreatures:ancient_silver_leggings@*"]="Ancient Silver Leggings",
+  ["mocreatures:ancient_silver_mattock@*"]="Ancient Silver Mattock",
+  ["mocreatures:ancientsilveringot@*"]="Ancient Silver Ingot",
+  ["mocreatures:ancientsilvernugget@*"]="Ancient Silver Nugget",
+  ["mocreatures:ancientsilverscrap@*"]="Ancient Silver Scrap",
+  ["mocreatures:bigcatclaw@0"]="Big Cat Claw",
+  ["mocreatures:cobbled_deep_wyvstone@0"]="Cobbled Deep Wyvstone [NYI]",
+  ["mocreatures:cobbled_wyvstone@0"]="Cobbled Wyvstone",
+  ["mocreatures:crabraw@*"]="Raw Crab",
+  ["mocreatures:duckraw@*"]="Raw Duck",
+  ["mocreatures:fur@0"]="Fur",
+  ["mocreatures:heart_eternal@0"]="Heart of Eternity [NYI]",
+  ["mocreatures:heart_ice@0"]="Heart of Ice [NYI]",
+  ["mocreatures:heartdarkness@0"]="Heart of Darkness",
+  ["mocreatures:heartfire@0"]="Heart of Fire",
+  ["mocreatures:heartundead@0"]="Heart of Undead",
+  ["mocreatures:hide@0"]="Hide",
+  ["mocreatures:mocegg@*"]="Blue Fishy Egg",
+  ["mocreatures:ostrichraw@*"]="Raw Ostrich",
+  ["mocreatures:ratraw@*"]="Raw Rat",
+  ["mocreatures:reptilehide@0"]="Reptile Hide",
+  ["mocreatures:scorpstingcave@*"]="Dark Scorpion Stinger",
+  ["mocreatures:scorpstingdirt@*"]="Earth Scorpion Stinger",
+  ["mocreatures:scorpstingfrost@*"]="Frost Scorpion Stinger",
+  ["mocreatures:scorpstingnether@*"]="Fire Scorpion Stinger",
+  ["mocreatures:scorpstingundead@*"]="Undead Scorpion Stinger",
+  ["mocreatures:sharkteeth@0"]="Shark Tooth",
+  ["mocreatures:silver_sand@0"]="Silver Sand",
+  ["mocreatures:silveraxe@*"]="Ancient Silver Axe",
+  ["mocreatures:silversword@*"]="Ancient Silver Sword",
+  ["mocreatures:tall_wyvgrass@0"]="Wyvgrass",
+  ["mocreatures:turkeyraw@*"]="Raw Turkey",
+  ["mocreatures:turtleraw@*"]="Raw Turtle",
+  ["mocreatures:unicornhorn@0"]="Unicorn Horn",
+  ["mocreatures:venisonraw@*"]="Raw Venison",
+  ["mocreatures:wyvdirt@0"]="Wyvdirt",
+  ["mocreatures:wyvern_diamond_ore@0"]="Wyvern Diamond Ore [NYI]",
+  ["mocreatures:wyvern_emerald_ore@0"]="Wyvern Emerald Ore [NYI]",
+  ["mocreatures:wyvern_gold_ore@0"]="Wyvern Gold Ore [NYI]",
+  ["mocreatures:wyvern_iron_ore@0"]="Wyvern Iron Ore [NYI]",
+  ["mocreatures:wyvern_lapis_ore@0"]="Wyvern Lapis Lazuli Ore [NYI]",
+  ["mocreatures:wyvwood_leaves@0"]="Wyvwood Leaves",
+  ["mocreatures:wyvwood_log@0"]="Wyvwood Log",
+  ["mocreatures:wyvwood_sapling@0"]="Wyvwood Sapling",
+  ["modularforcefieldsystem:access_card@*"]="MFFS Card: Access",
+  ["modularforcefieldsystem:datalink_card@*"]="MFFS Card: Data-Link",
+  ["modularforcefieldsystem:personal_id@*"]="MFFS Card: ID",
+  ["modularforcefieldsystem:powerlink_card@*"]="MFFS Card: Power Link",
+  ["modularforcefieldsystem:projector_focus_matrix@*"]="Projector Upgrade: Focus Matrix",
+  ["modularforcefieldsystem:securitylink_card@*"]="MFFS Card: Security Link",
+  ["mystcraft:blockcrystal@0"]="Crystal",
+  ["mystcraft:unlinkedbook@0"]="Unlinked Link Book",
+  ["netherendingores:ore_other_1@0"]="Overworld Quartz Ore",
+  ["netherendingores:ore_other_1@1"]="End Quartz Ore",
+  ["projecte:item.pe_alchemical_bag@*"]="Alchemical Bag (White)",
+  ["projectred-core:drawplate@*"]="Draw Plate",
+  ["projectred-core:resource_item@0"]="Circuit Plate",
+  ["projectred-core:resource_item@300"]="Silicon Boule",
+  ["projectred-core:resource_item@320"]="Infused Silicon",
+  ["projectred-core:resource_item@341"]="Energized Silicon",
+  ["projectred-core:resource_item@342"]="Electro Silicon",
+  ["projectred-exploration:stone@2"]="Basalt Cobblestone",
+  ["projectred-exploration:stone@3"]="Basalt",
+  ["projectred-exploration:wool_gin@*"]="Wool Gin",
+  ["quark:biome_cobblestone@0"]="Brimstone",
+  ["quark:biome_cobblestone@1"]="Permafrost",
+  ["quark:biome_cobblestone@2"]="Cobbedstone",
+  ["quark:crystal@0"]="White Cave Crystal",
+  ["quark:crystal@1"]="Red Cave Crystal",
+  ["quark:crystal@2"]="Orange Cave Crystal",
+  ["quark:crystal@3"]="Yellow Cave Crystal",
+  ["quark:crystal@4"]="Green Cave Crystal",
+  ["quark:crystal@5"]="Blue Cave Crystal",
+  ["quark:crystal@6"]="Indigo Cave Crystal",
+  ["quark:crystal@7"]="Violet Cave Crystal",
+  ["quark:crystal@8"]="Black Cave Crystal",
+  ["quark:custom_chest@*"]="Spruce Chest",
+  ["quark:custom_chest_trap@*"]="Spruce Trapped Chest",
+  ["quark:elder_prismarine@0"]="Elder Prismarine",
+  ["quark:jasper@0"]="Jasper",
+  ["quark:limestone@0"]="Limestone",
+  ["quark:quilted_wool@*"]="White Quilted Wool",
+  ["quark:root_flower@0"]="Blue Sprout",
+  ["quark:root_flower@1"]="Black Sprout",
+  ["quark:root_flower@2"]="White Sprout",
+  ["quark:slate@0"]="Slate",
+  ["quark:soul_bead@0"]="Soul Bead",
+  ["quark:soul_sandstone@*"]="Soul Sandstone",
+  ["quark:stained_planks@*"]="White Stained Planks",
+  ["quark:variant_leaves@*"]="Swamp Oak Leaves",
+  ["quark:variant_sapling@*"]="Swamp Oak Sapling",
+  ["quark:vertical_planks@*"]="Vertical Oak Wood Planks",
+  ["quark:vertical_stained_planks@*"]="Vertical White Stained Planks",
+  ["railcraft:abyssal@2"]="Polished Abyssal Stone",
+  ["railcraft:bleachedbone@2"]="Polished Bleached Bone Stone",
+  ["railcraft:cart_bed@*"]="Bed Cart",
+  ["railcraft:cart_cargo@*"]="Cargo Cart",
+  ["railcraft:cart_chest_metals@*"]="Metals Chest Cart",
+  ["railcraft:cart_chest_void@*"]="Void Chest Cart",
+  ["railcraft:cart_ic2_batbox@*"]="Batbox Cart",
+  ["railcraft:cart_ic2_mfe@*"]="MFE Cart",
+  ["railcraft:cart_ic2_mfsu@*"]="MFSU Cart",
+  ["railcraft:cart_jukebox@*"]="Jukebox Cart",
+  ["railcraft:cart_spawner@*"]="Spawner Cart",
+  ["railcraft:cart_tank@*"]="Tank Cart",
+  ["railcraft:cart_trade_station@*"]="Trade Station Cart",
+  ["railcraft:cart_work@*"]="Work Cart",
+  ["railcraft:cart_worldspike_personal@*"]="Personal Worldspike Cart",
+  ["railcraft:cart_worldspike_standard@*"]="Standard Worldspike Cart",
+  ["railcraft:charge@10"]="Silver Electrode",
+  ["railcraft:charge@4"]="Large Charge Wire Spool",
+  ["railcraft:charge@6"]="Nickel Electrode",
+  ["railcraft:charge@7"]="Iron Electrode",
+  ["railcraft:charge@8"]="Zinc Electrode",
+  ["railcraft:charge@9"]="Carbon Electrode",
+  ["railcraft:chest_metals@*"]="Metals Chest",
+  ["railcraft:chest_void@*"]="Void Chest",
+  ["railcraft:creosote_block@*"]="Creosote Wood Block",
+  ["railcraft:dust@1"]="Sulfur",
+  ["railcraft:dust@3"]="Charcoal Dust",
+  ["railcraft:dust@5"]="Coal Dust",
+  ["railcraft:filter_bee_genome@*"]="Bee Genome Filter",
+  ["railcraft:filter_blank@*"]="Blank Filter",
+  ["railcraft:firestone_raw@*"]="Raw Firestone",
+  ["railcraft:fuel_coke@*"]="Coal Coke",
+  ["railcraft:glass@*"]="Strengthened Glass",
+  ["railcraft:ingot@1"]="Copper Ingot",
+  ["railcraft:ingot@2"]="Tin Ingot",
+  ["railcraft:ingot@4"]="Silver Ingot",
+  ["railcraft:ingot@5"]="Bronze Ingot",
+  ["railcraft:jaded@2"]="Polished Jaded Stone",
+  ["railcraft:nether@2"]="Polished Nether Stone",
+  ["railcraft:plate@0"]="Iron Plate",
+  ["railcraft:plate@1"]="Steel Plate",
+  ["railcraft:plate@11"]="Brass Plate",
+  ["railcraft:plate@2"]="Tin Plate",
+  ["railcraft:plate@9"]="Invar Plate",
+  ["railcraft:post_metal@*"]="White Metal Post",
+  ["railcraft:post_metal_platform@*"]="White Metal Post Platform",
+  ["railcraft:quarried@2"]="Polished Quarried Stone",
+  ["railcraft:rail@1"]="Advanced Rail",
+  ["railcraft:rail@5"]="Electric Rail",
+  ["railcraft:rebar@*"]="Rebar",
+  ["railcraft:rebar@0"]="Rebar",
+  ["railcraft:red_nether@2"]="Polished Red Nether Stone",
+  ["railcraft:reinforced_concrete@*"]="White Reinforced Concrete",
+  ["railcraft:routing_table@*"]="Routing Table",
+  ["railcraft:routing_ticket_gold@*"]="Golden Railway Ticket",
+  ["railcraft:signal_lamp@*"]="Signal Lamp",
+  ["railcraft:tank_iron_valve@*"]="Iron Tank Valve",
+  ["railcraft:tank_iron_wall@*"]="Iron Tank Wall",
+  ["railcraft:tank_steel_valve@*"]="Steel Tank Valve",
+  ["railcraft:tank_steel_wall@*"]="Steel Tank Wall",
+  ["railcraft:tie@0"]="Wooden Tie",
+  ["railcraft:tie@1"]="Stone Tie",
+  ["railcraft:tool_magnifying_glass@*"]="Magnifying Glass",
+  ["railcraft:tool_shovel_steel@*"]="Steel Shovel",
+  ["railcraft:trade_station@*"]="Trade Station",
+  ["railcraft:turbine_blade@*"]="Turbine Blade",
+  ["railcraft:turbine_disk@*"]="Turbine Disk",
+  ["railcraft:turbine_rotor@*"]="Turbine Rotor",
+  ["stevescarts:modulecomponents@12"]="Refined Handle",
+  ["stevescarts:modulecomponents@19"]="Refined Hardener",
+  ["tekkit2jc:edible@0"]="Sponge Cake",
+  ["teslacorelib:energy_tier1@0"]="Energy Upgrade I",
+  ["teslacorelib:speed_tier1@0"]="Speed Upgrade I",
+  ["thaumcraft:alumentum@0"]="Alumentum",
+  ["thaumcraft:arcane_workbench@0"]="Arcane Workbench",
+  ["thaumcraft:brain@0"]="Zombie Brain",
+  ["thaumcraft:cinderpearl@*"]="Cinderpearl",
+  ["thaumcraft:cluster@2"]="Native Copper Cluster",
+  ["thaumcraft:cluster@3"]="Native Tin Cluster",
+  ["thaumcraft:cluster@4"]="Native Silver Cluster",
+  ["thaumcraft:cluster@5"]="Native Lead Cluster",
+  ["thaumcraft:condenser@*"]="Flux Condenser",
+  ["thaumcraft:condenser_lattice@*"]="Flux Condenser Lattice",
+  ["thaumcraft:crucible@0"]="Crucible",
+  ["thaumcraft:flesh_block@*"]="Block of Flesh",
+  ["thaumcraft:focus_1@0"]="Blank Lesser Focus",
+  ["thaumcraft:leaves_greatwood@*"]="Greatwood Leaves",
+  ["thaumcraft:leaves_silverwood@*"]="Silverwood Leaves",
+  ["thaumcraft:leaves_silverwood@0"]="Silverwood Leaves",
+  ["thaumcraft:log_greatwood@0"]="Greatwood Log",
+  ["thaumcraft:log_silverwood@0"]="Silverwood Log",
+  ["thaumcraft:mechanism_complex@*"]="Complex Arcane Mechanism",
+  ["thaumcraft:metal_alchemical_advanced@*"]="Advanced Alchemical Construct",
+  ["thaumcraft:mind@1"]="Biothaumic Mind",
+  ["thaumcraft:nugget@10"]="Rare Earths",
+  ["thaumcraft:nugget@4"]="Lead Nugget",
+  ["thaumcraft:primordial_pearl@*"]="Primordial Pearl",
+  ["thaumcraft:salis_mundus@*"]="Salis Mundus",
+  ["thaumcraft:sapling_greatwood@0"]="Greatwood Sapling",
+  ["thaumcraft:sapling_silverwood@0"]="Silverwood Sapling",
+  ["thaumcraft:scribing_tools@*"]="Scribing Tools",
+  ["thaumcraft:shimmerleaf@*"]="Shimmerleaf",
+  ["thaumcraft:slab_arcane_stone@*"]="Arcane Stone Slab",
+  ["thaumcraft:stone_ancient@*"]="Ancient Stone",
+  ["thaumcraft:stone_ancient_tile@*"]="Ancient Stone Tile",
+  ["thaumcraft:stone_arcane@*"]="Arcane Stone",
+  ["thaumcraft:stone_eldritch_tile@0"]="Eldritch Stone",
+  ["thaumcraft:thaumonomicon@0"]="Thaumonomicon",
+  ["thaumcraft:tube@*"]="Essentia Tube",
+  ["thaumicaugmentation:material@3"]="Impetus Cell",
+  ["thaumicaugmentation:material@5"]="Impetus Jewel",
+  ["thaumictinkerer:gas_light_item@*"]="Light Gas Phial",
+  ["thaumictinkerer:gas_shadow_item@*"]="Shadow Gas Phial",
+  ["thaumicwonders:eldritch_cluster@0"]="Eldritch Iron Cluster",
+  ["thaumicwonders:eldritch_cluster@1"]="Eldritch Gold Cluster",
+  ["thaumicwonders:eldritch_cluster@2"]="Eldritch Copper Cluster",
+  ["thaumicwonders:eldritch_cluster@3"]="Eldritch Tin Cluster",
+  ["thaumicwonders:eldritch_cluster@4"]="Eldritch Silver Cluster",
+  ["thaumicwonders:eldritch_cluster@5"]="Eldritch Lead Cluster",
+  ["thaumicwonders:eldritch_cluster@6"]="Eldritch Cinnabar Cluster",
+  ["thaumicwonders:eldritch_cluster@7"]="Eldritch Quartz Cluster",
+  ["thaumicwonders:eldritch_cluster@8"]="Eldritch Void Cluster",
+  ["weaponmod:musket@*"]="Musket",
+  ["welectromagic:itemdiamondchainsaw@*"]="Diamond Chainsaw",
+  ["welectromagic:itemironomnitool@*"]="Iron Omnitool",
+  ["welectromagic:itemmaterial@3"]="Glue",
+  ["wrcbe:triangulator@*"]="Triangulator",
+  ["zettaindustries:batterywall@*"]="Battery Wall",
+  ["zettaindustries:blockgraphite@*"]="Block of Graphite",
+  ["zettaindustries:rfmeterblock@*"]="FU Meter",
+}
+local catalogNames,observedNames={},{}
+local function rawName(k)
+  return (k:gsub("@0$",""):gsub("^minecraft:",""):gsub("_"," "))
+end
+local function nameOf(k)
+  if type(k)~="string" then return tostring(k) end
+  if k:sub(1,1)=="#" then
+    local tag=k:sub(2):gsub("(%l)(%u)","%1 %2")
+    return "Ore Dictionary: "..tag
+  end
+  local known=catalogNames[k] or rawLabels[k] or observedNames[k]
+  if k:sub(-2)=="@*" then
+    local exact=k:sub(1,-2).."0"
+    known=known or catalogNames[exact] or rawLabels[exact] or observedNames[exact]
+    return (known or rawName(k)).." (any variant)"
+  end
+  return known or rawName(k)
+end
+local function describeItem(k)
+  local n=nameOf(k)
+  if type(k)~="string" then return n end
+  local ns=k:match("^([^:]+):")
+  local short={ic2="IC2",forestry="Forestry",advancedsolars="Advanced Solars",
+    industrialforegoing="Industrial Foregoing",logisticspipes="Logistics Pipes"}
+  if ns and ns:find("buildcraft",1,true)==1 then short[ns]="BuildCraft" end
+  if ns and ns~="minecraft" and (catalogNames[k] or rawLabels[k] or observedNames[k]) then
+    return n.." ("..(short[ns] or ns)..")"
+  end
+  return n
+end
+local function ingredientDescription(alts)
+  local list={}
+  for i=1,math.min(3,#alts) do list[#list+1]=describeItem(alts[i]) end
+  if #alts>3 then list[#list+1]="+"..(#alts-3).." alternatives" end
+  return table.concat(list," / ")
+end
 local function finite(n) return type(n)=="number" and n==math.floor(n) and n>=1 and n<=4096 end
 local function methods(n) local ok,r=pcall(peripheral.getMethods,n); local s={} if ok and r then for _,m in ipairs(r) do s[m]=true end end return s end
 local function wired(side)
@@ -190,6 +1896,7 @@ local function loadDB()
       h.close()
     end
   end
+  catalogNames=labels
   return r,labels,total
 end
 local cfg,recipes,labels,total
@@ -229,6 +1936,7 @@ local function lpRead(p)
         amounts[k]=(amounts[k] or 0)+n;objects[k]=id
         local okName,label=pcall(function()return id.getName()end)
         names[k]=okName and type(label)=="string" and label or nameOf(k)
+        if okName and type(label)=="string" then observedNames[k]=label end
       end
     end
   end
@@ -403,6 +2111,7 @@ local function snapshot(withLP)
           else cacheMeta[k]={ores={},max=1,display=nameOf(k)} end
         end
         local info=cacheMeta[k];limits[k]=info.max;disp[k]=info.display
+        if type(info.display)=="string" then observedNames[k]=info.display end
         for o,v in pairs(info.ores or {}) do
           local ore=type(o)=="number" and v or o
           if type(ore)=="string" and v~=false then tag[ore]=tag[ore] or {};tag[ore][k]=true end
@@ -439,7 +2148,7 @@ local oreFallback={
   blockDiamond={"minecraft:diamond_block@0"},dustGlowstone={"minecraft:glowstone_dust@0"},gemQuartz={"minecraft:quartz@0"},
   paper={"minecraft:paper@0"},string={"minecraft:string@0"},leather={"minecraft:leather@0"},
 }
-local function candidates(alts,state,snap)
+local function candidates(alts,state,snap,variants)
   local set={}
   for _,a in ipairs(alts) do
     if a:sub(1,1)=="#" then
@@ -448,7 +2157,7 @@ local function candidates(alts,state,snap)
     elseif a:sub(-2)=="@*" then
       local prefix=a:sub(1,-2)
       for k in pairs(state.counts) do if k:sub(1,#prefix)==prefix then set[k]=true end end
-      for k in pairs(recipes) do if k:sub(1,#prefix)==prefix then set[k]=true end end
+      for _,k in ipairs(variants[prefix] or {}) do set[k]=true end
       for k in pairs(state.lp or {}) do if k:sub(1,#prefix)==prefix then set[k]=true end end
       set[prefix.."0"]=true
     else set[a]=true end
@@ -468,41 +2177,85 @@ local function clone(s)
   return c
 end
 local function replace(s,c) s.counts=c.counts;s.ops=c.ops;s.lp=c.lp end
-local function makePlan(out,n,force,snap)
+local function makePlan(out,n,force,snap,progress)
   local s={counts={},ops={},lp={}};for k,v in pairs(snap.counts) do s.counts[k]=v end
   for k,v in pairs(snap.lpCounts or {}) do s.lp[k]=v end
-  local tries=0
+  -- Index recipe variants once; the old wildcard scan walked every recipe
+  -- for every slot at every depth.
+  local variants={}
+  for k in pairs(recipes) do
+    local prefix=k:match("^(.*@)%d+$")
+    if prefix then variants[prefix]=variants[prefix] or {};variants[prefix][#variants[prefix]+1]=k end
+  end
+  local tries,visits=0,0
+  local MAX_TRIES,MAX_DEPTH,MAX_STAGES,MAX_ROUNDS=60000,96,12000,100000000
+  local limitError="Planning stopped: too many unresolved recipe alternatives. Check missing raw materials."
   local acquire
   local function craft(st,k,need,vis,depth)
-    tries=tries+1
-    if tries>4000 or depth>35 or #st.ops>750 then return false,"Recipe chain too complex" end
-    if vis[k] then return false,"No raw stock for "..nameOf(k) end
+    -- Avoid spending the search budget on obvious recycling loops.
+    if vis[k] then return false,"Missing "..need.." x "..describeItem(k).." (no raw stock)" end
     local rr=recipes[k]
-    if not rr then return false,"Missing "..need.." x "..nameOf(k).." (no saved recipe)" end
-    vis[k]=true;local last="No usable recipe: "..nameOf(k)
+    if not rr then return false,"Missing "..need.." x "..describeItem(k).." (no saved recipe)" end
+    tries=tries+1
+    if tries>MAX_TRIES or depth>MAX_DEPTH or #st.ops>MAX_STAGES then return false,limitError end
+    vis[k]=true;local last="No usable recipe: "..describeItem(k)
     for _,r in ipairs(rr) do
+      if tries>MAX_TRIES then last=limitError;break end
       local a=clone(st);local rounds=math.ceil(need/r.count);local selected={};local good=true
-      if rounds>65536 then good=false;last="Batch too large" end
+      if rounds>MAX_ROUNDS then good=false;last="Order exceeds safe plan size; split this order into smaller batches." end
+      -- Aggregate identical ingredient groups before recursing.  Eight
+      -- identical panels now ask for 8*rounds once, not eight recursive trees.
+      local groups,byKey={},{}
       for i=1,9 do
-        if good and r.grid[i] then
-          local cs=candidates(r.grid[i],a,snap);local got=false
-          for _,v in ipairs(cs) do
-            local b=clone(a);local ok,e=acquire(b,v,rounds,vis,depth+1)
-            if ok then a=b;selected[i]=v;got=true;break else last=e end
-          end
-          if not got then good=false;if #cs==0 then last="Missing ingredient "..table.concat(r.grid[i]," / ") end end
+        if r.grid[i] then
+          local signature=table.concat(r.grid[i],",")
+          local g=byKey[signature]
+          if not g then g={alts=r.grid[i],slots={}};byKey[signature]=g;groups[#groups+1]=g end
+          g.slots[#g.slots+1]=i
         end
+      end
+      local function reserve(base,alts,wanted)
+        local cs=candidates(alts,base,snap,variants)
+        if #cs==0 then return nil,"Missing ingredient: "..ingredientDescription(alts) end
+        local why
+        for _,v in ipairs(cs) do
+          if tries>MAX_TRIES then return nil,limitError end
+          local b=clone(base)
+          local ok,e=acquire(b,v,wanted,vis,depth+1)
+          if ok then return b,v end
+          why=e
+        end
+        return nil,why or ("Missing ingredient: "..ingredientDescription(alts))
+      end
+      for _,g in ipairs(groups) do
+        if not good then break end
+        local b,v=reserve(a,g.alts,rounds*#g.slots)
+        if b then
+          a=b;for _,i in ipairs(g.slots) do selected[i]=v end
+        elseif #g.slots>1 then
+          -- A recipe may allow mixed material variants across its slots.
+          -- If the grouped request cannot use one variant, try slot-wise.
+          last=v
+          for _,i in ipairs(g.slots) do
+            local one,id=reserve(a,g.alts,rounds)
+            if not one then good=false;last=id;break end
+            a=one;selected[i]=id
+          end
+        else good=false;last=v end
       end
       if good then
         a.ops[#a.ops+1]={out=k,count=r.count,rounds=rounds,grid=selected}
         a.counts[k]=(a.counts[k] or 0)+rounds*r.count-need
         replace(st,a);vis[k]=nil;return true
       end
-      if tries>4000 then break end
     end
     vis[k]=nil;return false,last
   end
   acquire=function(st,k,need,vis,depth)
+    visits=visits+1
+    -- Yield cooperatively even in alternative-heavy searches.
+    if visits%256==0 and type(sleep)=="function" then sleep(0) end
+    if visits%2048==0 and progress then progress("Planning: "..visits.." material checks") end
     local have=st.counts[k] or 0;local take=math.min(need,have)
     st.counts[k]=have-take;local shortage=need-take
     if shortage==0 then return true end
@@ -707,7 +2460,7 @@ local function deliver(k,n)
 end
 local function execute(k,n,force,progress,preview)
   if not finite(n) then fail("Amount must be 1..4096") end
-  local snap=snapshot(true);local plan,why=makePlan(k,n,force,snap)
+  local snap=snapshot(true);local plan,why=makePlan(k,n,force,snap,progress)
   if not plan then fail(why) end
   local sum,fetches=0,0;for _,p in ipairs(plan) do if p.fetch then fetches=fetches+p.qty else sum=sum+p.rounds end end
   if preview then return #plan.." stages, "..sum.." crafts, "..fetches.." LP items" end
@@ -821,126 +2574,450 @@ local function itemRows(snap,filter,query,recipes,labels)
   end)
   return rows
 end
+local HELP_GROUPS={
+  {title="QUICK START",entries={
+    {"storage","Open the touchscreen control center."},
+    {"storage help","Show this command reference."},
+    {"TAKE","Withdraw stock; craft only any missing quantity."},
+    {"MAKE","Craft the entire selected quantity anew."},
+    {"PLAN","Calculate the recipe chain without moving items."},
+    {"SEARCH / QTY","Use the touch keyboard or the computer keyboard."},
+    {"REFRESH","Scan inventories again. Tap an item for its identity."},
+  }},
+  {title="STORAGE & WORKERS",entries={
+    {"storage status","Show version, recipe count, inventories and workers."},
+    {"storage workers","Check each Crafty Turtle's readiness."},
+    {"storage addstores","Scan new Crystal Chests and Black Hole inventories. ALL adds detected compatible stores."},
+    {"storage removestore NAME","Remove one registered source, without moving items."},
+    {"storage setup","Configure output, input/storage sources, workers and monitor. Only when hardware changes."},
+    {"storage turtle HOST_ID","Start on each Crafty Turtle, e.g. storage turtle 6742."},
+    {"storage recover","Recover items from idle turtles. Requires YES."},
+  }},
+  {title="RECIPES & ORDERS",entries={
+    {"storage take ITEM [QTY]","Withdraw existing stock and craft the missing amount."},
+    {"storage craft ITEM [QTY]","Craft a fresh quantity; e.g. storage craft minecraft:stick 64."},
+    {"storage plan ITEM [QTY]","Preview the stages without consuming items."},
+    {"storage learn LABEL","Learn one manual 3x3 recipe on the first configured turtle. Requires YES."},
+    {"ITEM@META","Use registry item ID; metadata defaults to 0. Example: ic2:itemmisc@53."},
+    {"I / M","Open selected item details or full status message."},
+  }},
+  {title="LOGISTICS PIPES (OPTIONAL)",entries={
+    {"storage lpoff","Disable LP API requests and use direct inventories."},
+    {"storage lpcheck right","Read only: check LP stock and reachable craftable items."},
+    {"storage lpsetup right","Enable LP stock-only mode, only with crafting blocked by firewall and a working server-side LP API."},
+    {"storage lpclear","Clear a pending LP request ONLY once delivery/cancellation is confirmed."},
+    {"CC:Tweaked 1.89.2","Known LP ItemIdentifier compatibility bug. Direct storage works without the LP API."},
+  }},
+}
+local function commandHelp()
+  local lines={"TEKKIT STORAGE // COMMAND REFERENCE",""}
+  for _,group in ipairs(HELP_GROUPS) do
+    lines[#lines+1]=group.title
+    for _,entry in ipairs(group.entries) do
+      lines[#lines+1]=entry[1]
+      lines[#lines+1]="  "..entry[2]
+    end
+    lines[#lines+1]=""
+  end
+  local t=table.concat(lines,"\n")
+  if textutils and textutils.pagedPrint then textutils.pagedPrint(t) else print(t) end
+end
+local function wrapText(text,width)
+  width=math.max(1,width)
+  local out={}
+  for paragraph in (tostring(text).."\n"):gmatch("(.-)\n") do
+    if paragraph=="" then out[#out+1]="" end
+    while #paragraph>width do
+      local part=paragraph:sub(1,width)
+      local cut=part:match("^.*() ")
+      if not cut or cut<math.floor(width/2) then cut=width
+      else cut=cut-1 end
+      out[#out+1]=paragraph:sub(1,cut)
+      paragraph=paragraph:sub(cut+1):gsub("^ +","")
+    end
+    if #paragraph>0 then out[#out+1]=paragraph end
+  end
+  if #out==0 then out[1]="" end
+  return out
+end
+local function countText(n)
+  local s=tostring(math.floor(tonumber(n) or 0))
+  return (s:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,",""))
+end
 local function renderUI()
   local mon=monitor()
+  if mon then
+    pcall(mon.setTextScale,1)
+    local mw,mh=mon.getSize()
+    if mw<76 or mh<39 then pcall(mon.setTextScale,0.5) end
+  end
   local screens={{d=term.current(),touch=false}}
   if mon then screens[#screens+1]={d=mon,touch=true} end
-  local query="";local filter="ALL";local amount=1;local selected;local page=1;local message="Ready"
-  local snap=snapshot(true);local rows={}
-  local function update()
-    rows=itemRows(snap,filter,query,recipes,labels)
-    selected=math.min(selected or 1,math.max(1,#rows))
-  end
-  local function draw()
-    for _,s in ipairs(screens) do
-      local d=s.d;local w,h=d.getSize();local btn={}
-      local function line(x,y,txt,fg,bg)
-        if y<1 or y>h or x>w then return end
-        d.setCursorPos(x,y);d.setTextColor(fg or colors.white);d.setBackgroundColor(bg or colors.black);d.write(tostring(txt):sub(1,w-x+1))
-      end
-      local function bar(y,txt,fg,bg) line(1,y,string.rep(" ",w),fg,bg);line(2,y,txt,fg,bg) end
-      local function button(x,y,txt,action)
-        if x+#txt-1<=w then line(x,y,txt,colors.black,colors.cyan);btn[#btn+1]={x=x,x2=x+#txt-1,y=y,act=action};return x+#txt+1 end
-        return x
-      end
-      d.setBackgroundColor(colors.black);d.clear()
-      bar(1,"TEKKIT  /  STORAGE & CRAFT",colors.yellow,colors.gray)
-      bar(2,"RECIPES "..total.."  WORKERS "..#cfg.workers..(cfg.lp and "  LP STOCK" or ""),colors.lightGray,colors.black)
-      local x=1;x=button(x,3," ALL ","all");x=button(x,3," STOCK ","stock");x=button(x,3," CRAFT ","craftfilter");x=button(x,3," SEARCH ","search")
-      line(1,4,filter.." / "..(query~="" and query or "all items"),colors.cyan)
-      local per=math.max(1,h-11);local first=(page-1)*per+1
-      -- Terminal and monitor may have different rows; each uses its own page size.
-      s.per=per;s.first=first
-      for i=1,per do
-        local idx=first+i-1;local r=rows[idx]
-        if not r then break end
-        local bg=idx==selected and colors.blue or (i%2==0 and colors.gray or colors.black)
-        local marker=recipes[r.k] and "+" or " "
-        local ct=tostring(r.count)
-        line(1,4+i,string.rep(" ",w),colors.white,bg)
-        local text=r.title
-        if #text+#r.k+5<=w-#ct-4 then text=text.." ("..r.k..")" end
-        line(1,4+i,marker.." "..text:sub(1,math.max(1,w-#ct-5)),colors.white,bg)
-        line(math.max(1,w-#ct+1),4+i,ct,r.count>0 and colors.lime or colors.lightGray,bg)
-        btn[#btn+1]={x=1,x2=w,y=4+i,act="row:"..idx}
-      end
-      local row=rows[selected]
-      bar(h-6,row and ("ID: "..row.k) or "No item selected",colors.lightGray,colors.black)
-      btn[#btn+1]={x=1,x2=w,y=h-6,act="details"}
-      bar(h-5,row and (row.mod.." | "..row.label.." ("..row.count..")") or "No items",colors.yellow,colors.black)
-      x=1;x=button(x,h-4," -1 ","minus");x=button(x,h-4," +1 ","plus");x=button(x,h-4," -64 ","minus64");x=button(x,h-4," +64 ","plus64");line(x,h-4,"QTY "..amount,colors.white)
-      x=1;x=button(x,h-3," TAKE ","take");x=button(x,h-3," MAKE ","make");x=button(x,h-3," PLAN ","plan");x=button(x,h-3," REF ","refresh")
-      x=1;x=button(x,h-2," PREV ","prev");x=button(x,h-2," NEXT ","next");line(x,h-2,"Page "..page.."  "..#rows.." items",colors.white)
-      bar(h-1,message,colors.yellow,colors.black);line(1,h,"Q exit | S search | I ID | Enter get",colors.lightGray)
-      s.buttons=btn
-    end
-  end
-  local function showDetails(row)
-    if not row then return end
-    for _,s in ipairs(screens) do
-      local d=s.d;local w,h=d.getSize();local y=1
-      d.setBackgroundColor(colors.black);d.clear()
-      local function put(t,fg)
-        d.setTextColor(fg or colors.white)
-        -- Wrap even long registry names instead of truncating the identifier.
-        repeat
-          if y>=h then return end
-          d.setCursorPos(1,y);d.write(t:sub(1,w));t=t:sub(w+1);y=y+1
-        until #t==0
-      end
-      put("ITEM DETAILS",colors.yellow)
-      put(row.label,colors.white)
-      put("MOD: "..row.mod,colors.cyan)
-      put("ID: "..row.k,colors.white)
-      local id,meta=row.k:match("^(.-)@(%d+)$")
-      if id then put("Registry: "..id,colors.lightGray);put("Metadata: "..meta,colors.lightGray) end
-      put("In stock: "..row.count,colors.lime)
-      d.setTextColor(colors.cyan);d.setCursorPos(1,h);d.write(("Click or press a key to return"):sub(1,w))
-    end
-    while true do
-      local e=os.pullEvent()
-      if e=="key" or e=="mouse_click" or e=="monitor_touch" then break end
-    end
-  end
-  local function currentPer(s) return (s and s.per) or screens[#screens].per or 1 end
-  update()
-  while true do
-    draw()
-    local ev,a,b,c=os.pullEvent()
-    local action,ss
-    if ev=="monitor_touch" and cfg.monitor==a then ss=screens[#screens];for _,z in ipairs(ss.buttons) do if c==z.y and b>=z.x and b<=z.x2 then action=z.act;break end end
-    elseif ev=="mouse_click" then ss=screens[1];for _,z in ipairs(ss.buttons) do if c==z.y and b>=z.x and b<=z.x2 then action=z.act;break end end
-    elseif ev=="key" then
-      if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.i then action="details" elseif a==keys.enter then action="take" elseif a==keys.up then selected=math.max(1,selected-1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.down then selected=math.min(#rows,selected+1);page=math.floor((selected-1)/currentPer(screens[1]))+1 elseif a==keys.left then action="prev" elseif a==keys.right then action="next" end
-    elseif ev=="mouse_scroll" then action=a>0 and "next" or "prev";ss=screens[1] end
-    if action then
-      if action:find("^row:") then selected=tonumber(action:sub(5))
-      elseif action=="details" then showDetails(rows[selected])
-      elseif action=="all" or action=="stock" or action=="craftfilter" then filter=action=="craftfilter" and "CRAFT" or action:upper();page=1;selected=1;update()
-      elseif action=="search" then
-        message="Type search at computer, Enter";draw();term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.setCursorPos(1,select(2,term.getSize()));term.clearLine();write("Search: ");query=read();page=1;selected=1;message="Ready";update()
-      elseif action=="plus" then amount=math.min(4096,amount+1)
-      elseif action=="minus" then amount=math.max(1,amount-1)
-      elseif action=="plus64" then amount=math.min(4096,amount+64)
-      elseif action=="minus64" then amount=math.max(1,amount-64)
-      elseif action=="prev" then page=math.max(1,page-1)
-      elseif action=="next" then page=math.min(math.max(1,math.ceil(#rows/currentPer(ss))),page+1)
-      elseif action=="refresh" then cacheMeta={};local ok,v=pcall(snapshot,true);if ok then snap=v;message="Inventory refreshed";update() else message=tostring(v) end
-      elseif action=="make" or action=="take" or action=="plan" then
-        local r=rows[selected]
-        if r then
-          message="Planning "..r.label;draw()
-          local ok,v=pcall(execute,r.k,amount,action=="make",function(t)message=t;draw() end,action=="plan")
-          message=ok and tostring(v) or ("ERROR: "..tostring(v))
-          if action~="plan" then local success,vv=pcall(snapshot,true);if success then snap=vv;update() end end
+  local C=colors
+  -- Apply a restrained control-room palette only while this interface is open.
+  local scheme={
+    [C.black]={16,22,31},[C.gray]={34,47,63},[C.lightGray]={166,183,201},
+    [C.white]={245,248,255},[C.cyan]={50,202,214},[C.blue]={27,92,139},
+    [C.lime]={143,219,83},[C.orange]={246,176,77},[C.yellow]={250,222,126},
+    [C.red]={185,49,71},
+  }
+  for _,screen in ipairs(screens) do
+    local d=screen.d
+    if d.getPaletteColor and d.setPaletteColor then
+      screen.palette={}
+      for k,rgb in pairs(scheme) do
+        local ok,r,g,b=pcall(d.getPaletteColor,k)
+        if ok and type(r)=="number" and type(g)=="number" and type(b)=="number" then
+          screen.palette[k]={r,g,b}
+          pcall(d.setPaletteColor,k,rgb[1]/255,rgb[2]/255,rgb[3]/255)
         end
       end
     end
   end
-  term.setBackgroundColor(colors.black);term.setTextColor(colors.white);term.clear();term.setCursorPos(1,1)
-  if mon then mon.setBackgroundColor(colors.black);mon.clear() end
+  local query,filter,amount,selected,first,message="", "ALL",1,1,1,"Ready - select an item"
+  local rows,stockTypes={},0
+  local snap=snapshot(true)
+  local mode,editValue,helpPage,helpOffset,messageOffset="main","",1,1,1
+  local dirty=true
+  local function rebuild(reset)
+    local old=rows[selected] and rows[selected].k
+    rows=itemRows(snap,filter,query,recipes,labels)
+    stockTypes=0
+    local unique={}
+    for k,n in pairs(snap.counts) do if n>0 then unique[k]=true end end
+    for k,n in pairs(snap.lpCounts) do if n>0 then unique[k]=true end end
+    for _ in pairs(unique) do stockTypes=stockTypes+1 end
+    if reset then selected=1;first=1
+    else
+      selected=math.max(1,math.min(selected,#rows))
+      if old then for i,r in ipairs(rows) do if r.k==old then selected=i;break end end end
+      if first>#rows then first=math.max(1,#rows) end
+    end
+    dirty=true
+  end
+  local function draw()
+    for _,screen in ipairs(screens) do
+      local d=screen.d
+      local w,h=d.getSize()
+      local wide=w>=76 and h>=39
+      local buttons={}
+      local function textAt(x,y,t,fg,bg)
+        if y<1 or y>h or x>w then return end
+        t=tostring(t);if x<1 then t=t:sub(2-x);x=1 end
+        if #t==0 then return end
+        d.setCursorPos(x,y);d.setTextColor(fg or C.white);d.setBackgroundColor(bg or C.black)
+        d.write(t:sub(1,math.max(0,w-x+1)))
+      end
+      local function rect(x,y,ww,hh,bg)
+        local xx=math.max(1,x);local xx2=math.min(w,x+ww-1)
+        if xx2<xx then return end
+        for yy=math.max(1,y),math.min(h,y+hh-1) do textAt(xx,yy,string.rep(" ",xx2-xx+1),C.white,bg) end
+      end
+      local function center(x,y,ww,label,fg,bg)
+        label=tostring(label):sub(1,math.max(0,ww))
+        textAt(x+math.max(0,math.floor((ww-#label)/2)),y,label,fg,bg)
+      end
+      local function hit(x,y,ww,hh,act)
+        if ww>0 and hh>0 then buttons[#buttons+1]={x=x,x2=x+ww-1,y=y,y2=y+hh-1,act=act} end
+      end
+      local function btn(x,y,ww,hh,label,act,bg,fg)
+        if ww<1 or hh<1 or x>w or y>h then return end
+        bg=bg or C.gray;fg=fg or C.white
+        rect(x,y,ww,hh,bg)
+        center(x,y+math.floor((hh-1)/2),ww,label,fg,bg)
+        hit(x,y,ww,hh,act)
+      end
+      local function spread(x,y,ww,hh,entries)
+        local n=#entries
+        local gap=ww>=n*7 and 1 or 0
+        local base=math.floor((ww-gap*(n-1))/n)
+        if base<1 then return end
+        local at=x
+        for i,e in ipairs(entries) do
+          local bw=i==n and (x+ww-at) or base
+          btn(at,y,bw,hh,e[1],e[2],e[3],e[4]);at=at+bw+gap
+        end
+      end
+      local function section(x,y,ww,title,bg)
+        rect(x,y,ww,1,bg or C.gray)
+        textAt(x+1,y,title,C.cyan,bg or C.gray)
+      end
+      local function lines(x,y,ww,hh,value,fg,bg)
+        local ll=wrapText(value,ww)
+        for k=1,math.min(hh,#ll) do textAt(x,y+k-1,ll[k],fg,bg) end
+        return #ll
+      end
+      local function pageHeader(title,sub)
+        rect(1,1,w,1,C.cyan)
+        textAt(2,1,title,C.black,C.cyan)
+        textAt(2,2,sub,C.lightGray)
+      end
+      local function footer(active)
+        local bg=active and C.red or C.gray
+        rect(1,h-2,w,2,bg)
+        textAt(2,h-2,active and "ATTENTION" or "STATUS",active and C.white or C.cyan,bg)
+        textAt(2,h-1,message,C.white,bg)
+        hit(1,h-2,w,2,"message")
+        textAt(2,h,"Q Exit | S Search | H Help | I Details | M Status",C.lightGray)
+      end
+      d.setBackgroundColor(C.black);d.clear()
+      if mode=="main" then
+        local r=rows[selected]
+        if wide then
+          pageHeader("TEKKIT  /  STORAGE CONTROL CENTER",(cfg.lp and "LP STOCK" or "DIRECT INVENTORY").."   |   HOST "..os.getComputerID().."   |   AUTOCRAFTING")
+          local metric={{"RECIPES",countText(total)},{"STORAGE",countText(#cfg.stores)},{"TURTLES",countText(#cfg.workers)},{"STOCK TYPES",countText(stockTypes)}}
+          local tilew=math.floor((w-5)/4);local tx=2
+          for i,m in ipairs(metric) do
+            local tw=i==4 and (w-tx) or tilew
+            rect(tx,4,tw,3,C.gray);textAt(tx+1,4,m[1],C.lightGray,C.gray)
+            textAt(tx+1,5,m[2],C.lime,C.gray);tx=tx+tw+1
+          end
+          spread(2,8,w-2,3,{
+            {"ALL","all",filter=="ALL" and C.cyan or C.gray,filter=="ALL" and C.black or C.white},
+            {"IN STOCK","stock",filter=="STOCK" and C.cyan or C.gray,filter=="STOCK" and C.black or C.white},
+            {"CRAFTABLE","craftfilter",filter=="CRAFT" and C.cyan or C.gray,filter=="CRAFT" and C.black or C.white},
+            {"SEARCH","search",C.blue,C.white},{"REFRESH","refresh",C.gray,C.white},{"HELP","help",C.orange,C.black}
+          })
+          local left=math.floor((w-3)*0.58)
+          local rx=left+3;local rw=w-rx
+          local top=12;local bottom=h-7
+          section(2,top,left-1,"ITEM CATALOG   /   "..filter)
+          textAt(3,top+1,"Search: "..(query~="" and query or "all").."  |  "..countText(#rows).." results",C.lightGray)
+          section(2,top+3,left-1,"ITEM / MOD                     STOCK")
+          local rowH=2
+          local per=math.max(1,math.floor((bottom-top-3)/rowH))
+          screen.per=per
+          local start=math.max(1,math.min(first,math.max(1,#rows)))
+          for i=1,per do
+            local idx=start+i-1;local a=rows[idx];if not a then break end
+            local yy=top+4+(i-1)*rowH
+            local bg=idx==selected and C.blue or (i%2==0 and C.gray or C.black)
+            rect(2,yy,left-1,rowH,bg)
+            local number=countText(a.count)
+            local marker=recipes[a.k] and "+" or " "
+            local maxLabel=math.max(4,left-#number-7)
+            local label=rowH==2 and a.label or a.title
+            textAt(3,yy,marker.." "..label:sub(1,maxLabel),C.white,bg)
+            textAt(math.max(3,left-#number),yy,number,a.count>0 and C.lime or C.lightGray,bg)
+            if rowH==2 then textAt(5,yy+1,a.mod:sub(1,left-6),idx==selected and C.white or C.lightGray,bg) end
+            hit(2,yy,left-1,rowH,"row:"..idx)
+          end
+          if #rows==0 then center(2,top+6,left-1,"NO MATCHING ITEMS",C.lightGray,C.black) end
+          spread(2,h-6,left-1,3,{{"< PREVIOUS","prev",C.gray,C.white},{"NEXT >","next",C.gray,C.white}})
+          textAt(3,h-3,"Showing "..math.min(start,#rows).."-"..math.min(start+per-1,#rows).." / "..#rows,C.lightGray)
+          section(rx,top,rw,"SELECTED ITEM")
+          rect(rx,top+1,rw,bottom-top,C.gray)
+          if r then
+            lines(rx+1,top+2,rw-2,2,r.label,C.yellow,C.gray)
+            lines(rx+1,top+4,rw-2,1,r.mod,C.cyan,C.gray)
+            lines(rx+1,top+5,rw-2,2,"ID: "..r.k,C.lightGray,C.gray)
+            textAt(rx+1,top+7,"Stock: "..countText(r.count).."  /  Recipes: "..#(recipes[r.k] or {}),C.lime,C.gray)
+            btn(rx+1,top+8,rw-2,2,"ITEM DETAILS","details",C.blue,C.white)
+          else textAt(rx+1,top+2,"Select an item",C.lightGray,C.gray) end
+          textAt(rx+1,top+11,"ORDER QUANTITY",C.cyan,C.gray)
+          btn(rx+1,top+12,rw-2,3,countText(amount).."  [EDIT]","qty",C.black,C.white)
+          spread(rx+1,top+16,rw-2,2,{{"-64","minus64",C.lightGray,C.black},{"-1","minus",C.lightGray,C.black},{"+1","plus",C.lightGray,C.black},{"+64","plus64",C.lightGray,C.black}})
+          local actionY=top+19
+          if h>=45 then
+            btn(rx+1,actionY,rw-2,3,"TAKE  /  GET STOCK","take",C.lime,C.black)
+            btn(rx+1,actionY+4,rw-2,3,"MAKE  /  CRAFT NEW","make",C.orange,C.black)
+            btn(rx+1,actionY+8,rw-2,3,"PLAN  /  CHECK ONLY","plan",C.cyan,C.black)
+          else
+            btn(rx+1,actionY,rw-2,2,"TAKE  /  GET STOCK","take",C.lime,C.black)
+            btn(rx+1,actionY+2,rw-2,2,"MAKE  /  CRAFT NEW","make",C.orange,C.black)
+            btn(rx+1,actionY+4,rw-2,2,"PLAN  /  CHECK ONLY","plan",C.cyan,C.black)
+          end
+          footer(message:find("^ERROR:")~=nil)
+        else
+          pageHeader("TEKKIT  /  STORAGE","Recipes "..total.." | Stores "..#cfg.stores.." | Workers "..#cfg.workers)
+          spread(1,3,w,1,{{"ALL","all",filter=="ALL" and C.cyan or C.gray,C.black},{"STOCK","stock",filter=="STOCK" and C.cyan or C.gray,C.black},{"CRAFT","craftfilter",filter=="CRAFT" and C.cyan or C.gray,C.black},{"SEARCH","search",C.blue,C.white},{"REF","refresh",C.gray,C.white},{"HELP","help",C.orange,C.black}})
+          textAt(2,4,filter.." / "..(query~="" and query or "all items"),C.cyan)
+          local per=math.max(1,h-11);screen.per=per
+          for i=1,per do
+            local idx=first+i-1;local a=rows[idx];if not a then break end
+            local yy=4+i;local bg=idx==selected and C.blue or (i%2==0 and C.gray or C.black)
+            rect(1,yy,w,1,bg);local number=countText(a.count)
+            textAt(1,yy,(recipes[a.k] and "+" or " ").." "..a.title:sub(1,math.max(1,w-#number-4)),C.white,bg)
+            textAt(w-#number+1,yy,number,a.count>0 and C.lime or C.lightGray,bg)
+            hit(1,yy,w,1,"row:"..idx)
+          end
+          textAt(1,h-6,r and ("ID: "..r.k) or "No item selected",C.lightGray);hit(1,h-6,w,1,"details")
+          textAt(1,h-5,r and (r.mod.." | "..r.label) or "No items",C.yellow)
+          spread(1,h-4,w,1,{{"-64","minus64",C.gray,C.white},{"-1","minus",C.gray,C.white},{countText(amount),"qty",C.blue,C.white},{"+1","plus",C.gray,C.white},{"+64","plus64",C.gray,C.white}})
+          spread(1,h-3,w,1,{{"TAKE","take",C.lime,C.black},{"MAKE","make",C.orange,C.black},{"PLAN","plan",C.cyan,C.black},{"DETAILS","details",C.blue,C.white}})
+          spread(1,h-2,w,1,{{"< PREV","prev",C.gray,C.white},{"NEXT >","next",C.gray,C.white},{"HELP","help",C.orange,C.black}})
+          textAt(1,h-1,message,message:find("^ERROR:") and C.red or C.yellow);hit(1,h-1,w,1,"message")
+          textAt(1,h,"Q Exit | S Search | H Help | I ID | M Msg",C.lightGray)
+        end
+      elseif mode=="help" then
+        local group=HELP_GROUPS[helpPage]
+        pageHeader("HELP CENTER   /   "..group.title,"Page "..helpPage.." of "..#HELP_GROUPS.."  |  Commands are entered in the host terminal.")
+        local content={}
+        for _,e in ipairs(group.entries) do
+          for _,t in ipairs(wrapText(e[1],w-4)) do content[#content+1]={t,C.cyan} end
+          for _,t in ipairs(wrapText(e[2],w-6)) do content[#content+1]={"  "..t,C.lightGray} end
+          content[#content+1]={"",C.white}
+        end
+        local per=math.max(1,h-7);screen.helpPer=per
+        for i=1,per do local v=content[helpOffset+i-1];if not v then break end;textAt(3,3+i,v[1],v[2]) end
+        screen.helpCount=#content
+        spread(2,h-3,w-2,3,{{"< GROUP","helpPrev",C.gray,C.white},{"UP","helpUp",C.gray,C.white},{"DOWN","helpDown",C.gray,C.white},{"GROUP >","helpNext",C.gray,C.white},{"BACK","back",C.cyan,C.black}})
+      elseif mode=="search" or mode=="qty" then
+        local qty=mode=="qty"
+        pageHeader(qty and "ORDER QUANTITY" or "SEARCH CATALOG",qty and "Enter a quantity from 1 to 4096." or "Type a name, mod or item ID.")
+        rect(2,4,w-2,2,C.gray);textAt(3,4,editValue~="" and editValue or (qty and "0" or "Search..."),C.white,C.gray)
+        if qty then
+          local kw=math.min(w-2,36);local x=math.floor((w-kw)/2)+1
+          local keysRows={{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0","BACK","CLEAR"}}
+          local bh=wide and 3 or 2;local gap=wide and 1 or 0;local yy=7
+          for _,row in ipairs(keysRows) do
+            local entries={}
+            for _,v in ipairs(row) do entries[#entries+1]={v,v=="BACK" and "erase" or v=="CLEAR" and "clearInput" or "char:"..v,C.blue,C.white} end
+            spread(x,yy,kw,bh,entries);yy=yy+bh+gap
+          end
+        else
+          local ky=7;local bh=wide and 3 or 1;local gap=wide and 1 or 0
+          for _,letters in ipairs({"1234567890","qwertyuiop","asdfghjkl","zxcvbnm","_:@.-/"}) do
+            local entries={}
+            for i=1,#letters do local ch=letters:sub(i,i);entries[#entries+1]={ch:upper(),"char:"..ch,C.blue,C.white} end
+            spread(2,ky,w-2,bh,entries);ky=ky+bh+gap
+          end
+          spread(2,ky,w-2,bh,{{"SPACE","char: ",C.gray,C.white},{"BACKSPACE","erase",C.gray,C.white},{"CLEAR","clearInput",C.gray,C.white}})
+        end
+        spread(2,h-3,w-2,3,{{"CANCEL","back",C.gray,C.white},{"DONE","done",C.lime,C.black}})
+      elseif mode=="details" then
+        local r=rows[selected]
+        pageHeader("ITEM DETAILS","Registry ID and metadata")
+        if r then
+          local list={{r.label,C.yellow},{"Mod: "..r.mod,C.cyan},{"ID: "..r.k,C.white},{"Visible stock: "..countText(r.count),C.lime}}
+          local id,meta=r.k:match("^(.-)@(%d+)$")
+          if id then list[#list+1]={"Registry: "..id,C.lightGray};list[#list+1]={"Metadata: "..meta,C.lightGray} end
+          local recipe=recipes[r.k] and recipes[r.k][1]
+          list[#list+1]={"Recipe options: "..#(recipes[r.k] or {}),C.cyan}
+          if recipe then
+            local amounts={}
+            for _,alts in pairs(recipe.grid) do local n=ingredientDescription(alts);amounts[n]=(amounts[n] or 0)+1 end
+            list[#list+1]={"Example recipe (per craft):",C.yellow}
+            for _,n in ipairs(sorted(amounts)) do list[#list+1]={amounts[n].." x "..n,C.white} end
+            list[#list+1]={"Produces "..recipe.count.." x "..r.label,C.lime}
+          end
+          local content={}
+          for _,entry in ipairs(list) do for _,v in ipairs(wrapText(entry[1],w-4)) do content[#content+1]={v,entry[2]} end end
+          local per=math.max(1,h-7);screen.messagePer=per;screen.messageCount=#content
+          for i=1,per do local v=content[messageOffset+i-1];if not v then break end;textAt(3,3+i,v[1],v[2]) end
+        end
+        spread(2,h-3,w-2,3,{{"UP","messageUp",C.gray,C.white},{"DOWN","messageDown",C.gray,C.white},{"BACK","back",C.cyan,C.black}})
+      elseif mode=="message" then
+        pageHeader("STATUS MESSAGE","Complete result of the last operation.")
+        local content=wrapText(message,w-4);local per=math.max(1,h-7);screen.messagePer=per;screen.messageCount=#content
+        for i=1,per do local v=content[messageOffset+i-1];if not v then break end;textAt(3,3+i,v,C.white) end
+        spread(2,h-3,w-2,3,{{"UP","messageUp",C.gray,C.white},{"DOWN","messageDown",C.gray,C.white},{"BACK","back",C.cyan,C.black}})
+      end
+      screen.buttons=buttons
+    end
+    dirty=false
+  end
+  local function visiblePer(screen) return screen.per or screens[#screens].per or 1 end
+  local function inputChar(ch)
+    if mode~="qty" or ch:match("^%d$") then
+      local max=mode=="qty" and 4 or 100
+      if #editValue<max then editValue=(editValue..ch):sub(1,max) end
+    end
+  end
+  local function eventLoop()
+  rebuild(true)
+  while true do
+    if dirty then draw() end
+    local e,a,b,c=os.pullEvent()
+    local action,ss
+    if e=="monitor_touch" and mon and cfg.monitor==a then ss=screens[#screens]
+    elseif e=="mouse_click" then ss=screens[1] end
+    if ss then for _,z in ipairs(ss.buttons or {}) do if b>=z.x and b<=z.x2 and c>=z.y and c<=z.y2 then action=z.act;break end end end
+    if e=="key" then
+      ss=screens[1]
+      if mode=="search" or mode=="qty" then
+        if a==keys.enter then action="done" elseif a==keys.backspace then action="erase" elseif a==keys.escape then action="back" end
+      elseif mode~="main" then
+        if a==keys.q or a==keys.escape or a==keys.enter then action="back"
+        elseif a==keys.up then action=mode=="help" and "helpUp" or "messageUp"
+        elseif a==keys.down then action=mode=="help" and "helpDown" or "messageDown"
+        elseif a==keys.left and mode=="help" then action="helpPrev"
+        elseif a==keys.right and mode=="help" then action="helpNext" end
+      else
+        if a==keys.q then break elseif a==keys.s then action="search" elseif a==keys.h then action="help"
+        elseif a==keys.i then action="details" elseif a==keys.m then action="message" elseif a==keys.enter then action="take"
+        elseif a==keys.up or a==keys.down then
+          selected=math.max(1,math.min(#rows,selected+(a==keys.up and -1 or 1)))
+          local per=visiblePer(ss);if selected<first then first=selected elseif selected>=first+per then first=selected-per+1 end;dirty=true
+        elseif a==keys.left then action="prev" elseif a==keys.right then action="next" end
+      end
+    elseif e=="char" and (mode=="search" or mode=="qty") then inputChar(a);dirty=true
+    elseif e=="paste" and (mode=="search" or mode=="qty") then for n=1,#a do inputChar(a:sub(n,n)) end;dirty=true
+    elseif e=="mouse_scroll" then
+      ss=screens[1]
+      if mode=="main" then action=a>0 and "next" or "prev"
+      elseif mode=="help" then action=a>0 and "helpDown" or "helpUp"
+      elseif mode=="details" or mode=="message" then action=a>0 and "messageDown" or "messageUp" end
+    elseif e=="term_resize" or e=="monitor_resize" then dirty=true end
+    if action then
+      ss=ss or screens[#screens]
+      dirty=true
+      if action:find("^row:") then selected=tonumber(action:sub(5))
+      elseif action=="back" then mode="main"
+      elseif action=="all" or action=="stock" or action=="craftfilter" then filter=action=="craftfilter" and "CRAFT" or action:upper();rebuild(true)
+      elseif action=="search" then mode="search";editValue=query
+      elseif action=="qty" then mode="qty";editValue=tostring(amount)
+      elseif action:find("^char:") then inputChar(action:sub(6))
+      elseif action=="erase" then editValue=editValue:sub(1,-2)
+      elseif action=="clearInput" then editValue=""
+      elseif action=="done" then
+        if mode=="search" then query=editValue;rebuild(true)
+        elseif mode=="qty" then amount=math.max(1,math.min(4096,tonumber(editValue) or 1)) end
+        mode="main"
+      elseif action=="help" then mode="help";helpPage=1;helpOffset=1
+      elseif action=="helpPrev" then helpPage=math.max(1,helpPage-1);helpOffset=1
+      elseif action=="helpNext" then helpPage=math.min(#HELP_GROUPS,helpPage+1);helpOffset=1
+      elseif action=="helpUp" then helpOffset=math.max(1,helpOffset-(ss.helpPer or 1))
+      elseif action=="helpDown" then helpOffset=math.min(math.max(1,(ss.helpCount or 1)-(ss.helpPer or 1)+1),helpOffset+(ss.helpPer or 1))
+      elseif action=="details" then mode="details";messageOffset=1
+      elseif action=="message" then mode="message";messageOffset=1
+      elseif action=="messageUp" then messageOffset=math.max(1,messageOffset-(ss.messagePer or 1))
+      elseif action=="messageDown" then messageOffset=math.min(math.max(1,(ss.messageCount or 1)-(ss.messagePer or 1)+1),messageOffset+(ss.messagePer or 1))
+      elseif action=="plus" then amount=math.min(4096,amount+1)
+      elseif action=="minus" then amount=math.max(1,amount-1)
+      elseif action=="plus64" then amount=math.min(4096,amount+64)
+      elseif action=="minus64" then amount=math.max(1,amount-64)
+      elseif action=="prev" or action=="next" then
+        local per=visiblePer(ss);first=math.max(1,math.min(math.max(1,#rows-per+1),first+(action=="prev" and -per or per)))
+        selected=math.max(1,math.min(#rows,first))
+      elseif action=="refresh" then
+        cacheMeta={};message="Scanning inventories...";draw()
+        local ok,v=pcall(snapshot,true)
+        if ok then snap=v;message="Inventory refreshed";rebuild(false) else message="ERROR: "..tostring(v) end;dirty=true
+      elseif action=="take" or action=="make" or action=="plan" then
+        local r=rows[selected]
+        if r then
+          message="Planning "..countText(amount).." x "..r.label;draw()
+          local ok,v=pcall(execute,r.k,amount,action=="make",function(t)message=t;draw() end,action=="plan")
+          message=ok and tostring(v) or ("ERROR: "..tostring(v))
+          if action~="plan" then local success,vv=pcall(snapshot,true);if success then snap=vv;rebuild(false) end end
+          dirty=true
+        end
+      end
+    end
+  end
+  end
+  local ok,err=pcall(eventLoop)
+  for _,screen in ipairs(screens) do
+    local d=screen.d
+    for k,rgb in pairs(screen.palette or {}) do pcall(d.setPaletteColor,k,rgb[1],rgb[2],rgb[3]) end
+  end
+  term.setBackgroundColor(C.black);term.setTextColor(C.white);term.clear();term.setCursorPos(1,1)
+  if mon then pcall(mon.setBackgroundColor,C.black);pcall(mon.clear) end
+  if not ok then fail(tostring(err)) end
 end
 local function main()
+  if args[1]=="help" or args[1]=="--help" then commandHelp();return end
   if args[1]=="setup" then setup();return end
   if args[1]=="lpcheck" then lpCheck(args[2] or "right");return end
   cfg=getConfig();wired()
@@ -979,6 +3056,6 @@ local function main()
   end
   renderUI()
 end
-if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
+if rawget(_G,"STORAGE_TEST") then return {loadDB=loadDB,commandHelp=commandHelp,nameOf=nameOf,describeItem=describeItem,itemRows=itemRows,newStores=newStores,addStores=addStores,removeStore=removeStore,makePlan=function(s,r,l) recipes=r;labels=l;return makePlan(s.key,s.n,s.force,s.snap) end,main=main,execute=execute,setConfig=function(c,r,l)cfg=c;recipes=r;labels=l end,snapshot=snapshot,runOp=runOp,lpRead=lpRead,lpGuard=lpGuard,lpFetch=lpFetch} end
 local ok,e=pcall(main)
 if not ok then printError(tostring(e)) end
